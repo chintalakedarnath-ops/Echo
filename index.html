@@ -1,0 +1,1774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f2a44">
+<title>SYNTAX Workbench – Coronary Scoring & CAG Report</title>
+<style>
+:root{
+  --navy:#0f2a44; --navy2:#16395c; --accent:#d9483b; --accent2:#f2994a;
+  --ok:#2e8b57; --warn:#d4a017; --bad:#c0392b;
+  --bg:#f3f5f8; --card:#fff; --line:#dde3ea; --text:#1d2733; --muted:#6b7785;
+  --vessel:#b8c4d1; --sel:#f2994a; --les:#d9483b; --to:#7b1f1a; --tx:#2e8b57;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+header{background:var(--navy);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;position:sticky;top:0;z-index:20}
+header h1{font-size:17px;margin:0;font-weight:650;letter-spacing:.2px}
+header h1 small{font-weight:400;opacity:.7;font-size:12px;margin-left:6px}
+header .sp{flex:1}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--text);border-radius:7px;padding:6px 11px}
+button:hover{border-color:#9fb0c2}
+button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+button.pri:hover{filter:brightness(1.07)}
+button.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+button.sm{padding:3px 8px;font-size:12px}
+button:disabled{opacity:.45;cursor:not-allowed}
+nav.tabs{display:flex;gap:2px;background:var(--navy2);padding:0 12px;overflow-x:auto}
+nav.tabs button{background:transparent;border:0;color:#c9d6e3;border-radius:0;padding:10px 14px;border-bottom:3px solid transparent;white-space:nowrap}
+nav.tabs button.on{color:#fff;border-bottom-color:var(--accent2)}
+main{padding:14px;max-width:1280px;margin:0 auto}
+.tab{display:none}.tab.on{display:block}
+.grid{display:grid;grid-template-columns:minmax(320px,1.05fr) minmax(320px,1fr);gap:14px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:14px}
+.card h2{font-size:14px;margin:0 0 10px;color:var(--navy);text-transform:uppercase;letter-spacing:.5px}
+.card h3{font-size:13px;margin:12px 0 6px;color:var(--navy)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.seg-toggle{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg-toggle button{border:0;border-radius:0;padding:5px 12px}
+.seg-toggle button.on{background:var(--navy);color:#fff}
+svg.tree{width:100%;height:auto;max-height:80vh;background:#fff;border:1px solid var(--line);border-radius:8px;touch-action:manipulation;cursor:default;-webkit-user-select:none;user-select:none}
+svg.tree text,svg.tree .nohit{pointer-events:none}
+.vs{fill:none;pointer-events:none}
+
+.vs.diff{stroke-dasharray:3 5}
+.hit{fill:none;stroke:transparent;stroke-width:24;cursor:pointer;stroke-linecap:round}
+.hit:hover + .vs{stroke:#9fb0c2}
+.lbl{font-size:11px;font-weight:600;fill:#334;pointer-events:none}
+.lblbg{fill:#fff;stroke:#c3ccd6;pointer-events:none}
+.aorta{fill:#eef1f4;stroke:#c3ccd6}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:18px;height:5px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.chips{display:flex;gap:5px;flex-wrap:wrap;min-height:26px}
+.chip{background:#fff3e8;border:1px solid var(--sel);color:#8a4a12;border-radius:20px;padding:2px 9px;font-size:12px}
+.chip.g{background:#eef2f6;border-color:var(--line);color:var(--text)}
+label{display:inline-flex;align-items:center;gap:5px}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
+@media(max-width:480px){.fgrid{grid-template-columns:1fr}}
+input[type=number],input[type=text],input[type=date],select,textarea{font:inherit;border:1px solid var(--line);border-radius:6px;padding:5px 7px;background:#fff;color:var(--text)}
+input[type=number]{width:80px}
+textarea{width:100%;min-height:380px;font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.45}
+fieldset{border:1px solid var(--line);border-radius:8px;padding:6px 10px 10px;margin:8px 0}
+legend{font-size:12px;font-weight:650;color:var(--navy);padding:0 4px}
+.hint{color:var(--muted);font-size:12px}
+table{border-collapse:collapse;width:100%}
+th,td{border-bottom:1px solid var(--line);padding:6px 5px;text-align:left;vertical-align:top;font-size:13px}
+th{font-size:12px;color:var(--muted);font-weight:600}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.totals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tot{border-radius:9px;padding:10px;text-align:center;background:#f6f8fa;border:1px solid var(--line)}
+.tot b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+.tot span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.cat{display:inline-block;padding:2px 9px;border-radius:12px;font-size:12px;font-weight:600;color:#fff}
+#topSS2 b{display:inline;font-size:13px;line-height:1.3}
+.tot span.cat{color:#fff;font-size:11px;letter-spacing:.3px}
+.cat.low{background:var(--ok)}.cat.int{background:var(--warn)}.cat.high{background:var(--bad)}
+.modal{position:fixed;inset:0;background:rgba(10,20,30,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:14px}
+.modal.on{display:flex}
+.modal .box{background:#fff;border-radius:12px;max-width:640px;width:100%;max-height:88vh;overflow:auto;padding:16px 18px}
+.modal h2{margin-top:0;color:var(--navy);font-size:17px}
+.warnbox{background:#fff8e6;border:1px solid #f0d58a;border-radius:8px;padding:8px 10px;font-size:12.5px;color:#6b5310}
+.okbox{background:#eaf6ef;border:1px solid #a8d8bb;border-radius:8px;padding:8px 10px;font-size:13px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:8px 16px;border-radius:20px;font-size:13px;opacity:0;transition:opacity .2s;z-index:60;pointer-events:none}
+.toast.on{opacity:1}
+.pv-wrap{max-width:720px;margin:0 auto}
+.pv-title{font-size:22px;color:var(--navy);margin:0 0 4px}
+.pv-legend li{margin:6px 0;font-size:15px}
+.bar{height:16px;border-radius:8px;background:#e8edf2;overflow:hidden}
+.bar i{display:block;height:100%}
+footer{color:var(--muted);font-size:11.5px;text-align:center;padding:10px 14px 24px}
+@media print{
+  header,nav.tabs,.noprint,footer{display:none!important}
+  body{background:#fff}
+  main{padding:0}
+  .tab{display:none!important}
+  .tab.printme{display:block!important}
+  .card{border:0;padding:0}
+  textarea{border:0;min-height:0;height:auto;overflow:visible;white-space:pre-wrap}
+  #reportPrint{display:block!important;white-space:pre-wrap;font-family:Georgia,serif;font-size:12.5pt;line-height:1.5}
+  #reportText{display:none}
+}
+#reportPrint{display:none}
+/* phone mode (also used when Chrome is in 'Desktop site' mode on a phone) */
+html.phone .grid{grid-template-columns:1fr}
+html.phone .fgrid{grid-template-columns:1fr}
+html.phone .rpanel{position:static!important;max-height:none!important;overflow:visible!important}
+html.phone header{padding:8px 10px;gap:6px}
+html.phone header h1{font-size:16px}
+html.phone header h1 small{display:none}
+html.phone header button{padding:4px 9px;font-size:13px}
+html.phone nav.tabs button{padding:9px 10px;font-size:13.5px}
+html.phone main{padding:8px}
+html.phone .card{padding:10px 10px;margin-bottom:10px}
+html.phone #topStrip .totals{grid-template-columns:repeat(3,1fr)!important;gap:6px;margin-top:8px!important}
+html.phone .tot{padding:6px 4px;border-radius:8px}
+html.phone .tot b{font-size:21px}
+html.phone .tot span{font-size:9px;letter-spacing:.2px}
+html.phone .tot .hint,html.phone .tot div{font-size:10.5px}
+html.phone .tot span.cat{font-size:9.5px;padding:1px 6px}
+html.phone #topSS2{font-size:10.5px!important}
+html.phone #topSS2 b{font-size:11px!important}
+html.phone .toolbar{gap:2px;padding:4px}
+html.phone .toolbar .tb{padding:5px 7px;font-size:12.5px;gap:4px}
+html.phone .toolbar .sepv{display:none}
+html.phone .subbar{padding:6px 7px}
+html.phone .pill{font-size:12.5px;padding:3px 8px}
+
+@media(max-width:600px){
+  header{padding:8px 10px;gap:6px} header h1{font-size:16px} header h1 small{display:none}
+  header button{padding:4px 9px;font-size:13px}
+  nav.tabs button{padding:9px 10px;font-size:13.5px}
+  main{padding:8px}
+  .card{padding:10px 10px;margin-bottom:10px}
+  #topStrip .totals{grid-template-columns:repeat(3,1fr)!important;gap:6px;margin-top:8px!important}
+  .tot{padding:6px 4px;border-radius:8px}
+  .tot b{font-size:21px}
+  .tot span{font-size:9px;letter-spacing:.2px}
+  .tot .hint,.tot div{font-size:10.5px}
+  .tot span.cat{font-size:9.5px;padding:1px 6px}
+  #topSS2{font-size:10.5px!important} #topSS2 b{font-size:11px!important}
+  .toolbar{gap:2px;padding:4px}
+  .toolbar .tb{padding:5px 7px;font-size:12.5px;gap:4px}
+  .toolbar .sepv{display:none}
+  .subbar{padding:6px 7px}
+  .pill{font-size:12.5px;padding:3px 8px}
+}
+
+main,.grid>div,.grid>.card,.card{min-width:0}
+#repPreviewWrap{max-width:100%;border:1px solid var(--line);border-radius:8px;background:#f0f2f5;padding:10px;overflow:hidden}
+#repPreview{width:190mm;background:#fff;color:#111;font-family:"Helvetica Neue",Arial,"Segoe UI",sans-serif;font-size:11.5pt;line-height:1.35;padding:6mm 0;box-shadow:0 1px 6px rgba(0,0,0,.15);outline:none;transform-origin:top left}
+#repPreview:focus{box-shadow:0 0 0 2px var(--accent)}
+#repPreview svg.tree{border:0;border-radius:0;max-height:none}
+.grip{cursor:grab;touch-action:none;user-select:none;color:#7b8794;font-size:20px;padding:4px 6px;display:inline-block}
+tr.dragrow{opacity:.45}
+tr.dropabove td{box-shadow:inset 0 3px 0 var(--accent)}
+tr.dropbelow td{box-shadow:inset 0 -3px 0 var(--accent)}
+#lesBody button.sm{padding:2px 6px}
+#printArea{position:absolute;left:-20000px;top:0;width:190mm;background:#fff;color:#111;font-family:"Helvetica Neue",Arial,"Segoe UI",sans-serif;font-size:11.5pt;line-height:1.35;color:#000}
+.pr-head{display:flex;justify-content:center;align-items:flex-end;text-align:center;border-bottom:2.2pt solid #1f3a52;box-shadow:0 2.5pt 0 #c8a24a;padding-bottom:3px;margin-bottom:9px}
+.pr-head h1{margin:0;font-size:16pt;color:#12324d;font-weight:700;letter-spacing:.8px;color:#1f3a52}
+.pr-head span{font-size:11pt;color:#000;font-weight:600}
+table.pr-t{width:100%;border-collapse:collapse;margin:0 0 6px;table-layout:fixed}
+#printArea svg.tree{border:0;border-radius:0;max-height:none}
+#printArea svg .lbl{font-size:17px!important}
+table.pr-t td,table.pr-t th{border:0.8pt solid #555;padding:3px 6px;font-size:10.8pt;color:#000;vertical-align:top;text-align:left}
+table.pr-t th{background:#e3edf6;font-weight:700;color:#12324d;width:17%;white-space:nowrap}
+.pr-row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px;margin:4px 0 2px}
+.pr-fig{border:0.8pt solid #555;padding:2px}
+.pr-fig svg{width:100%;height:auto;display:block}
+.pr-leg{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:9pt;color:#000;padding:2px 4px 2px}
+.pr-leg i{display:inline-block;width:12px;height:6px;margin-right:3px;vertical-align:middle}
+.pr-sec{margin:5px 0 2px;background:#1f3a52;color:#fff!important;padding:2px 7px!important;border:0!important;font-size:11pt;font-weight:700;color:#1f3a52;text-transform:uppercase;letter-spacing:.7px;border-bottom:0.8pt solid #1f3a52;padding-bottom:1px}
+table.pr-f{width:100%;border-collapse:collapse}
+table.pr-f td{padding:3px 6px;border-bottom:0.7pt solid #888;font-size:11.5pt;color:#000;vertical-align:top}
+table.pr-f td.v{width:24%;font-weight:700;color:#000}
+.pr-sq{display:inline-block;width:10px;height:10px;margin-right:5px;border:0.5pt solid #555;vertical-align:1px}
+.pr-imp{border:1.2pt solid #c8a24a;background:#fdf6e3;padding:4px 9px;font-size:12.5pt;font-weight:600;margin:6px 0;page-break-inside:avoid}
+.pr-imp h3,.pr-box h3{margin:0 0 2px;font-size:10.5pt;color:#8a6d1f;text-transform:uppercase;letter-spacing:.7px;color:#1f3a52}
+.pr-box{padding:3px 9px;margin:4px 0;page-break-inside:avoid;border-left:4pt solid #2e7d4f;background:#eef7f1}
+.pr-box h3{color:#2e7d4f!important}
+.pr-sign{display:flex;justify-content:flex-end;margin-top:0;page-break-inside:avoid}
+.pr-sign>div{min-width:58mm;text-align:center;font-size:11pt;font-weight:600}
+.pr-foot{font-size:7.5pt;color:#444;margin-top:4px;border-top:0.4pt solid #ccc;padding-top:2px}
+@media print{
+  @page{size:A4;margin:10mm}
+  body.prmode>*{display:none!important}
+  body.prmode #printArea{display:block!important;position:static;left:auto;width:auto}
+  #printArea *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+
+.rtabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:-4px -6px 12px;overflow-x:auto}
+.rtabs button{border:0;background:transparent;border-radius:0;padding:9px 12px;color:var(--muted);font-weight:600;border-bottom:3px solid transparent;white-space:nowrap}
+.rtabs button.on{color:var(--navy);border-bottom-color:var(--accent)}
+.pane{display:none}.pane.on{display:block}
+.pane h2 small{font-weight:400}
+@media(min-width:861px){ html:not(.phone) .rpanel{position:sticky;top:110px;max-height:calc(100vh - 124px);overflow:auto} }
+
+.toolbar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;border:1px solid var(--line);border-radius:10px 10px 0 0;padding:5px;background:#fff}
+.toolbar .tb{border:0;background:transparent;padding:6px 10px;border-radius:7px;display:inline-flex;align-items:center;gap:6px;color:#334;font-weight:550}
+.toolbar .tb:hover{background:#f1f4f7}
+.toolbar .tb.on{background:#fde8e6;color:#b3261e;box-shadow:inset 0 0 0 1px #f3b6b0}
+.toolbar .sepv{width:1px;height:22px;background:var(--line);margin:0 3px}
+.toolbar .ic{font-size:14px;width:16px;text-align:center}
+.subbar{border:1px solid var(--line);border-top:0;border-radius:0 0 10px 10px;padding:7px 9px;background:#fafbfc;margin-bottom:8px;display:flex;flex-direction:column;gap:6px}
+.subrow{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.subrow .lab{color:var(--muted);font-size:12.5px;min-width:56px}
+.pill{border:1px solid var(--line);background:#fff;border-radius:16px;padding:3px 10px;font-size:13px;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.pill .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.pill.on{border:2px solid #1d2733;padding:2px 9px;font-weight:650}
+.vbox{display:flex;flex-direction:column;gap:3px}
+.vitem{display:flex;align-items:center;gap:8px;padding:3px 0}
+.vitem small{color:var(--muted)}
+.timirow{display:flex;align-items:center;gap:6px;margin:4px 0}
+.timirow b{width:42px}
+details.card>summary{cursor:pointer;font-weight:650;color:var(--navy);list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary .hint{font-weight:400}
+
+</style>
+</head>
+<body>
+<script>
+/* If Chrome renders a desktop-width page on a phone ("Desktop site"), zoom to the real screen width and use the phone layout */
+(function(){
+  var sw=Math.min(screen.width||9999,screen.height||9999), coarse=window.matchMedia&&matchMedia("(pointer:coarse)").matches;
+  var h=document.documentElement;
+  function fit(){ h.style.zoom=""; if(coarse && sw<=820){ h.classList.add("phone"); var z=window.innerWidth/sw; if(z>1.15) h.style.zoom=z.toFixed(3); } }
+  fit(); window.__phoneFit=fit;
+  window.addEventListener("orientationchange",function(){ setTimeout(function(){ sw=Math.min(screen.width,screen.height); fit(); },300); });
+})();
+</script>
+<header>
+  <h1>SYNTAX Workbench <small>coronary scoring · CAG report</small></h1>
+  <span class="sp"></span>
+  <button class="ghost" id="btnNew">New case</button>
+  <button class="ghost" id="btnSave">Save case</button>
+  <button class="ghost" id="btnCases">Cases</button>
+</header>
+<nav class="tabs" id="tabs">
+  <button data-tab="tScore" class="on">SYNTAX I &amp; residual</button>
+  <button data-tab="tSS2">SYNTAX II</button>
+  <button data-tab="tReport">CAG report</button>
+</nav>
+<main>
+
+<!-- ============ SCORE TAB ============ -->
+<section class="tab on" id="tScore">
+ <div class="card" id="topStrip">
+  <div class="row" style="justify-content:space-between;gap:10px">
+    <div class="row" style="gap:8px"><b id="topPatient" style="font-size:15px;color:var(--navy)">New patient</b><span class="hint" id="topPatient2"></span><button class="sm" id="btnEditPt">Patient details</button></div>
+    <div class="row" style="gap:8px"><span class="hint" id="varSum">normal anatomy · TIMI 3/3/3</span><button class="sm" id="btnAnat">Anatomy &amp; flow</button>
+      <span class="hint">Dominance</span><div class="seg-toggle domT" id="domToggle"><button data-d="R" class="on">Right</button><button data-d="L">Left</button></div></div>
+  </div>
+  <div class="totals" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:10px">
+    <div class="tot"><span>SYNTAX I</span><b id="ssTotal">0</b><div id="ssCat"></div></div>
+    <div class="tot"><span>Residual SYNTAX</span><b id="rssTotal">0</b><div id="rssCat" class="hint"></div></div>
+    <div class="tot"><span>Lesions</span><b id="lesCount">0</b><div class="hint" id="vdLabel">–</div></div>
+    <div class="tot"><span>Diffuse / small vessels</span><b id="diffCount">0</b><div class="hint">+1 per segment · Diffuse tool</div></div>
+    <div class="tot"><span>SYNTAX II · 4-y mortality</span><div id="topSS2" class="hint" style="font-size:12.5px;margin-top:4px;color:var(--text)">–</div></div>
+  </div>
+ </div>
+ <div class="grid">
+  <div>
+   <div class="card">
+    <div class="toolbar" id="toolbar">
+      <button class="tb" data-tool="select"><span class="ic">↖</span>Select</button><span class="sepv"></span>
+      <button class="tb on" data-tool="lesion"><span class="ic">✎</span>Lesion</button>
+      <button class="tb" data-tool="diffuse"><span class="ic" style="color:#c2185b">┅</span>Diffuse</button><span class="sepv"></span>
+      <button class="tb" data-tool="stent"><span class="ic">▤</span>Stent</button>
+      <button class="tb" data-tool="dcb"><span class="ic" style="color:#2b7bd6">⬭</span>DCB</button>
+      <button class="tb" data-tool="balloon"><span class="ic" style="color:#8e44ad">◯</span>Balloon</button>
+      <button class="tb" data-tool="oldstent"><span class="ic" style="color:#555">▥</span>Old stent</button><span class="sepv"></span>
+      <button class="tb" data-tool="graft"><span class="ic" style="color:#00897b">⤴</span>Graft</button>
+      <button class="tb" data-tool="branch"><span class="ic">⑂</span>Branch</button>
+      <button class="tb" data-tool="collateral"><span class="ic" style="color:#e67e22">∿</span>Collateral</button><span class="sepv"></span>
+      <button class="tb" data-tool="erase"><span class="ic">⌫</span>Erase</button>
+    </div>
+    <div class="subbar" id="subbar"></div>
+    <svg class="tree" id="tree" viewBox="0 0 640 520" aria-label="SYNTAX coronary segment tree"></svg>
+    <div class="legend">
+      <span><i style="background:#ffb74d"></i>Selected</span>
+      <span><i style="background:#f5c518"></i>Plaque</span>
+      <span><i style="background:radial-gradient(#666 30%,#fff 35%) 0 0/4px 4px;box-shadow:inset 0 0 0 1px #333"></i>Calcified</span>
+      <span><i style="background:#111"></i>Occlusion / CTO</span>
+      <span><i style="background:#d32f2f"></i>Thrombus</span>
+      <span><i style="background:#00acc1"></i>Spasm</span>
+      <span><i style="background:#ff8f00"></i>Bridge</span>
+      <span><i style="background:#1e5bd8"></i>SCAD</span>
+      <span><i style="background:#c026d3"></i>Ectasia / aneurysm</span>
+      <span><i style="background:#2e8b57"></i>Stent</span>
+      <span><i style="background:#2b7bd6"></i>DCB</span>
+      <span><i style="background:#4a4f55"></i>Old stent</span>
+      <span><i style="background:#e67e22"></i>ISR</span>
+      <span><i style="background:#00897b"></i>Arterial graft</span>
+      <span><i style="background:#6d4c41"></i>Vein graft</span>
+      <span><i style="background:#e67e22"></i>Collateral</span>
+      <span><i style="background:#fff;box-shadow:inset 0 0 0 1px #222"></i>TIMI 3</span><span><i style="background:#e9e9e9;box-shadow:inset 0 0 0 1px #222"></i>TIMI 2</span>
+      <span><i style="background:#cfcfcf;box-shadow:inset 0 0 0 1px #222"></i>TIMI 1</span>
+      <span><i style="background:#fff;box-shadow:inset 0 0 0 1px #9a9a9a"></i>TIMI 0 (dashed)</span>
+    </div>
+    <p class="hint" style="margin:6px 0 0">Choose a tool, then tap the vessel. With the Lesion tool, tapping a vessel opens the lesion details. Hover/press-and-hold a vessel to see its segment.</p>
+   </div>
+  </div>
+  <div>
+   <div class="card rpanel" id="rpanel">
+    <nav class="rtabs" id="rtabs">
+      <button data-pane="pPatient">Patient</button>
+      <button data-pane="pAnat">Anatomy &amp; flow</button>
+      <button data-pane="pLesion">Lesion</button>
+      <button data-pane="pLists" class="on">Lesions &amp; devices</button>
+    </nav>
+    <div class="pane" id="pPatient">
+  <h2><span id="wizStep1" class="hint" style="font-size:12px;display:block;font-weight:400">Step 1 of 2</span>Patient details</h2>
+  <div class="fgrid">
+    <label>Name <input type="text" id="wName"></label>
+    <label>Hospital ID <input type="text" id="wId"></label>
+    <label>Age <input type="number" id="wAge" min="1" max="110"> y</label>
+    <label>Sex <select id="wSex"><option value="M">Male</option><option value="F">Female</option></select></label>
+    <label>Weight <input type="number" id="wWt" min="20" max="250"> kg</label>
+    <label>S. creatinine <input type="number" id="wCr" step="0.01" min="0.2" max="20"> mg/dL</label>
+    <label>CrCl <input type="number" id="wCrcl" min="1" max="250"> mL/min <span class="hint">(auto)</span></label>
+    <label>LVEF <input type="number" id="wEF" min="5" max="80"> %</label>
+    <label>Date <input type="date" id="wDate"></label>
+    <label style="grid-column:1/-1;flex-direction:column;align-items:stretch">Indication / diagnosis <textarea id="wInd" rows="3" style="min-height:64px;font-family:inherit" placeholder="Full clinical diagnosis, e.g. Acute coronary syndrome — NSTEMI, Killip I; T2DM; HTN…"></textarea></label>
+    <label><input type="checkbox" id="wCopd"> COPD</label>
+    <label><input type="checkbox" id="wPvd"> Peripheral vascular disease</label>
+  </div>
+  <div class="row" style="justify-content:space-between;margin-top:14px">
+    <span></span><button class="pri" id="btnPtNext">Next: anatomy</button>
+  </div>
+</div>
+    <div class="pane" id="pAnat">
+  <h2><span id="wizStep2" class="hint" style="font-size:12px;display:block;font-weight:400">Step 2 of 2</span>Anatomy, flow &amp; notes</h2>
+  <div class="row"><span class="hint">Dominance</span><div class="seg-toggle domT"><button data-d="R">Right</button><button data-d="L">Left</button></div></div>
+  <h3>Anatomy variants</h3>
+  <div class="vbox" id="varBox"></div>
+  <h3>Flow (TIMI, beyond the culprit lesion)</h3>
+  <div id="timiBox"></div>
+  <h3>Notes</h3>
+  <textarea id="anatNotes" style="min-height:70px;font-family:inherit" placeholder="e.g. prior CABG; anomalous RCA origin; slow flow…"></textarea>
+  <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="pri" id="btnAnatDone">Done</button></div>
+</div>
+    <div class="pane" id="pLesion">
+      <div id="lesEmpty" class="hint" style="padding:18px 4px">Choose the <b>Lesion</b> tool and tap a vessel — the lesion details appear here.</div>
+      <div id="lesWrap">
+  <div id="editor">
+    <h2 id="edTitle">New lesion</h2>
+    <div class="hint" style="margin-bottom:3px">Segments involved (tap to add / remove):</div><div class="chips" id="segPick" style="margin-bottom:6px"></div><div id="selChips" style="display:none"></div>
+    <div id="lesTypeChips" class="subbar" style="border-top:1px solid var(--line);border-radius:10px;margin:6px 0"></div>
+    <div class="fgrid" style="margin-top:6px">
+      <label>Diameter stenosis <input type="number" id="fSten" min="50" max="100" value="70"> %</label>
+      <label>Length <input type="number" id="fLen" min="0" max="200" placeholder="mm"> mm</label>
+    </div>
+    <div class="row" style="margin-top:6px"><label><input type="checkbox" id="fTO"> Total occlusion (100%)</label></div>
+
+    <fieldset id="toBox" style="display:none">
+      <legend>Total occlusion</legend>
+      <div class="fgrid">
+        <label><input type="checkbox" id="toAge"> Age &gt;3 months or unknown</label>
+        <label><input type="checkbox" id="toBlunt"> Blunt stump</label>
+        <label><input type="checkbox" id="toBridge"> Bridging collaterals</label>
+        <label>Side branch at origin
+          <select id="toSB"><option value="no">No</option><option value="lt">Yes, all &lt;1.5 mm</option><option value="ge">Yes, all ≥1.5 mm</option><option value="both">Yes, both &lt;1.5 &amp; ≥1.5 mm</option></select></label>
+      </div>
+      <div class="row" style="margin-top:6px"><label>First segment visualised beyond TO <select id="toFirst"><option value="">— none / not applicable —</option></select></label></div>
+      <div class="hint" id="toNV"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Bifurcation / trifurcation</legend>
+      <div class="row"><label>Type <select id="fFurc"><option value="none">None</option><option value="bif">Bifurcation</option><option value="tri">Trifurcation</option></select></label></div>
+      <div id="bifBox" style="display:none;margin-top:6px">
+        <div class="hint">Medina — tick the involved limbs:</div>
+        <div class="row" style="margin:4px 0">
+          <label><input type="checkbox" id="mP"> Main proximal</label>
+          <label><input type="checkbox" id="mD"> Main distal</label>
+          <label><input type="checkbox" id="mS"> Side branch</label>
+          <span class="chip g" id="medinaOut">Medina 0,0,0</span>
+        </div>
+        <label><input type="checkbox" id="bAng"> Angulation &lt;70°</label>
+      </div>
+      <div id="triBox" style="display:none;margin-top:6px">
+        <label>Diseased segments involved <select id="triN"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Other adverse features</legend>
+      <div class="fgrid">
+        <label><input type="checkbox" id="fAO"> Aorto-ostial</label>
+        <label><input type="checkbox" id="fTort"> Severe tortuosity</label>
+        <label><input type="checkbox" id="fL20"> Length &gt;20 mm</label>
+        <label><input type="checkbox" id="fCalc"> Heavy calcification</label>
+        <label><input type="checkbox" id="fThr"> Thrombus</label>
+        <label><input type="checkbox" id="fTx"> Treated in this PCI</label>
+      </div>
+    </fieldset>
+    <div class="row" style="justify-content:space-between;margin-top:8px">
+      <span>Lesion score: <b id="edScore">0</b> <span class="hint" id="edBreak"></span></span>
+      <div class="row">
+        <button id="btnDelLes" style="display:none">Delete</button>
+        <button id="btnCancelEd">Cancel</button>
+        <button class="pri" id="btnSaveLes">Add lesion</button>
+      </div>
+    </div>
+  </div>
+</div>
+    </div>
+    <div class="pane on" id="pLists">
+     <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Lesions</h2><button class="sm" id="btnAutoNum" style="display:none">Auto-number LM → LAD → LCx → RCA</button></div>
+     <p class="hint" style="margin:4px 0 6px">Drag ⠿ to change the order — lesion numbers on the diagram and report follow this order.</p>
+     <table><thead><tr><th>#</th><th>Segments</th><th>Features</th><th class="n">Score</th><th></th></tr></thead><tbody id="lesBody"></tbody></table>
+     <p class="hint" id="noLes">No lesions yet — choose Lesion and tap a vessel.</p>
+     <h2 style="margin-top:16px">Devices, grafts, branches &amp; collaterals</h2>
+     <table><tbody id="annBody"></tbody></table>
+     <p class="hint" id="noAnn">None added. Use the Stent, DCB, Balloon, Graft, Branch or Collateral tools.</p>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- ============ SYNTAX II TAB ============ -->
+<section class="tab" id="tSS2">
+ <div class="grid">
+  <div class="card">
+   <h2>Clinical variables</h2>
+   <div class="fgrid">
+     <label>Anatomical SYNTAX <b id="s2ss">0</b> <span class="hint">(from tree)</span></label>
+     <label><input type="checkbox" id="s2lm"> Unprotected left main disease</label>
+     <label>Age <input type="number" id="s2age" min="18" max="100"> y</label>
+     <label>Sex <select id="s2sex"><option value="M">Male</option><option value="F">Female</option></select></label>
+     <label>LVEF <input type="number" id="s2ef" min="5" max="80"> %</label>
+     <label>CrCl <input type="number" id="s2crcl" min="1" max="200"> mL/min</label>
+     <label><input type="checkbox" id="s2copd"> COPD</label>
+     <label><input type="checkbox" id="s2pvd"> Peripheral vascular disease</label>
+   </div>
+   <h3>Cockcroft–Gault helper</h3>
+   <div class="row">
+     <label>Weight <input type="number" id="cgW" min="20" max="250"> kg</label>
+     <label>S. creatinine <input type="number" id="cgCr" step="0.01" min="0.2" max="20"> mg/dL</label>
+     <button class="sm" id="btnCG">Calculate CrCl</button>
+   </div>
+   <p class="hint">COPD: long-term bronchodilators or steroids for lung disease (EuroSCORE). PVD: claudication, prior/planned peripheral revascularisation, absent/reduced pulses, or amputation (ARTS definition). LM disease is auto-ticked when segment 5 has a lesion.</p>
+  </div>
+  <div class="card">
+   <h2>SYNTAX Score II (2013) – 4-year mortality</h2>
+   <p class="hint" style="margin-top:0">Calculated automatically from the anatomical SYNTAX score and the clinical variables (Farooq et al., Lancet 2013 nomogram; CrCl capped at 90 mL/min, LVEF at 50%).</p>
+   <div class="row" style="margin-bottom:8px"><button class="sm" id="btnOfficial">Cross-check on official calculator</button></div>
+   <div id="s2out" style="margin-top:12px"></div>
+  </div>
+ </div>
+</section>
+
+<!-- ============ REPORT TAB ============ -->
+<section class="tab" id="tReport">
+ <div class="grid">
+  <div class="card noprint">
+   <h2>Patient &amp; procedure</h2>
+   <div class="fgrid">
+     <label>Name <input type="text" id="pName"></label>
+     <label>Hospital ID <input type="text" id="pId"></label>
+     <label>Age <input type="number" id="pAge"></label>
+     <label>Sex <select id="pSex"><option value="M">Male</option><option value="F">Female</option></select></label>
+     <label>Date <input type="date" id="pDate"></label>
+     <label>Operator <input type="text" id="pOp" placeholder="Dr Kedarnath Chintala MD DM"></label>
+     <label>Reg. no. <input type="text" id="pReg" placeholder="APMC/FMR/95985"></label>
+     <label style="grid-column:1/-1;flex-direction:column;align-items:stretch">Indication / diagnosis <textarea id="pInd" rows="3" style="min-height:64px;font-family:inherit"></textarea></label>
+     <label>Access <select id="pAccess"><option>Right radial</option><option>Left radial</option><option>Right femoral</option><option>Left femoral</option><option>Distal radial</option></select></label>
+     <label>Catheters <input type="text" id="pCath" placeholder="Tiger 5F"></label>
+     <label>Contrast <input type="text" id="pContrast" placeholder="Omnipaque 30 ml"></label>
+     <label>LVEF (echo) <input type="text" id="pEF" placeholder="%"></label>
+     <input type="hidden" id="pAdv">
+   </div>
+   <h3>Vessel notes (optional)</h3>
+   <div class="fgrid">
+     <label>LM <input type="text" id="nLM" placeholder="e.g. large calibre"></label>
+     <label>LAD <input type="text" id="nLAD" placeholder="e.g. wraps apex"></label>
+     <label>LCx <input type="text" id="nLCX"></label>
+     <label>RCA <input type="text" id="nRCA"></label>
+   </div>
+   <h3>PDF settings</h3>
+   <div class="row"><label>Blank space at top for letterhead <input type="number" id="lhmm" min="0" max="90" step="5" value="40"> mm</label><button class="sm" id="lh0">No letterhead</button><button class="sm" id="lh40">40 mm</button></div>
+   <h3>Google Drive backup</h3>
+   <div class="row"><label style="flex:1;min-width:0">Backup link (Apps Script web app) <input type="url" id="cloudUrl" placeholder="https://script.google.com/macros/s/.../exec" style="width:100%"></label></div>
+   <div class="row" style="margin-top:6px"><button class="sm" id="btnCloudOpen">Open from Drive</button><select id="cloudList" style="display:none;max-width:100%"></select><button class="sm" id="btnCloudLoad" style="display:none">Load selected case</button></div>
+   <p class="hint">Backup saves the case (patient details, diagram, lesions, scores and your edited report) as a small file in a Drive folder called "CAG reports". The PDF stays on your phone. Open from Drive brings a case back on any device.</p>
+   <p class="hint">The report is built from the diagram and lesion list. Click any text in the report preview to edit it; your edits are kept with the case and printed as shown. <b>Rebuild from diagram</b> discards the edits.</p>
+  </div>
+  <div class="card">
+   <div class="row noprint" style="justify-content:space-between;margin-bottom:8px">
+     <h2 style="margin:0">CAG report <span id="repEdited" class="chip" style="display:none;margin-left:6px">edited</span></h2>
+     <div class="row"><button id="btnGen">Rebuild from diagram</button><button id="btnCopyRep">Copy text</button><button class="pri" id="btnPrintRep">Print / save PDF</button><button class="pri" id="btnBackup" style="background:#1a7f4b;border-color:#1a7f4b">Backup to Drive</button></div>
+   </div>
+   <div class="hint noprint" id="cStat" style="text-align:right;margin:-4px 0 6px"></div>
+   <div class="hint" id="repStale" style="display:none;margin-bottom:6px;color:#9a5b00">You have edited this report, so later changes to the diagram are not shown. Press <b>Rebuild from diagram</b> to update it (your edits will be lost).</div>
+   <div id="repPreviewWrap"><div id="repPreview" contenteditable="true" spellcheck="true"></div></div>
+   <textarea id="reportText" spellcheck="false" style="display:none"></textarea>
+   <div id="reportPrint"></div>
+  </div>
+ </div>
+</section>
+
+</main>
+
+<footer>Decision support only — verify all scores before clinical use. SYNTAX score algorithm: Sianos G et al., EuroIntervention 2005;1:219-27. SYNTAX II: Farooq V et al., Lancet 2013;381:639-50. Data stays in this browser.</footer>
+
+<!-- Modals -->
+<div class="modal" id="mCases"><div class="box">
+  <h2>Saved cases</h2>
+  <div class="row" style="margin-bottom:10px"><button id="btnExport">Export all (.json)</button><label class="row" style="gap:6px"><button id="btnImportBtn">Import .json</button><input type="file" id="fileImport" accept=".json,application/json" style="display:none"></label><button id="btnExportCur">Export current case</button></div>
+  <table><thead><tr><th>Patient</th><th>Date</th><th class="n">SS I</th><th></th></tr></thead><tbody id="casesBody"></tbody></table>
+  <p class="hint" id="noCases">No saved cases.</p>
+  <div class="row" style="justify-content:flex-end;margin-top:10px"><button data-close>Close</button></div>
+</div></div>
+
+
+
+
+
+
+
+
+
+
+<div id="printArea" aria-hidden="true"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ---------------- Segment model ---------------- */
+const SEG = {
+ "1":{n:"Proximal RCA",v:"RCA",p:null},"2":{n:"Mid RCA",v:"RCA",p:"1"},"3":{n:"Distal RCA",v:"RCA",p:"2"},
+ "4":{n:"PDA (from RCA)",v:"RCA",p:"3"},"16":{n:"Posterolateral branch (RCA)",v:"RCA",p:"3"},
+ "16a":{n:"Posterolateral branch a",v:"RCA",p:"16"},"16b":{n:"Posterolateral branch b",v:"RCA",p:"16"},"16c":{n:"Posterolateral branch c",v:"RCA",p:"16a"},
+ "5":{n:"Left main",v:"LM",p:null},
+ "6":{n:"Proximal LAD",v:"LAD",p:"5"},"7":{n:"Mid LAD",v:"LAD",p:"6"},"8":{n:"Apical LAD",v:"LAD",p:"7"},
+ "9":{n:"First diagonal",v:"LAD",p:"6"},"9a":{n:"First diagonal a",v:"LAD",p:"9"},
+ "10":{n:"Second diagonal",v:"LAD",p:"7"},"10a":{n:"Second diagonal a",v:"LAD",p:"10"},
+ "11":{n:"Proximal LCx",v:"LCX",p:"5"},"12":{n:"Intermediate / anterolateral (ramus)",v:"LCX",p:"5"},
+ "12a":{n:"Obtuse marginal a",v:"LCX",p:"11"},"12b":{n:"Obtuse marginal b",v:"LCX",p:"13"},
+ "13":{n:"Distal LCx",v:"LCX",p:"11"},"14":{n:"Left posterolateral",v:"LCX",p:"13"},
+ "14a":{n:"Left posterolateral a",v:"LCX",p:"14"},"14b":{n:"Left posterolateral b",v:"LCX",p:"14"},
+ "15":{n:"PDA (from LCx)",v:"LCX",p:"13"}
+};
+const W = {
+ R:{"1":1,"2":1,"3":1,"4":1,"16":.5,"16a":.5,"16b":.5,"16c":.5,"5":5,"6":3.5,"7":2.5,"8":1,"9":1,"9a":1,"10":.5,"10a":.5,"11":1.5,"12":1,"12a":1,"12b":1,"13":.5,"14":.5,"14a":.5,"14b":.5,"15":null},
+ L:{"1":0,"2":0,"3":0,"4":null,"16":null,"16a":null,"16b":null,"16c":null,"5":6,"6":3.5,"7":2.5,"8":1,"9":1,"9a":1,"10":.5,"10a":.5,"11":2.5,"12":1,"12a":1,"12b":1,"13":1.5,"14":1,"14a":1,"14b":1,"15":1}
+};
+const ORDER = ["5","6","7","8","9","9a","10","10a","11","12","12a","12b","13","14","14a","14b","15","1","2","3","4","16","16a","16b","16c"];
+/* Geometry: path d + label position */
+const GEO = {
+ "1":["M280 70 Q196 66 128 150"],
+ "2":["M128 150 Q84 232 92 318"],
+ "3":["M92 318 Q102 362 142 384"],
+ "4":["M142 384 Q244 432 350 450"],
+ "16":["M142 384 Q188 364 230 354"],
+ "16a":["M166 375 Q176 398 176 424"],
+ "16b":["M198 363 Q208 388 208 414"],
+ "16c":["M230 354 Q246 366 248 396"],
+ "5":["M312 70 Q350 76 382 96"],
+ "6":["M382 96 Q420 100 452 112"],
+ "7":["M452 112 Q502 156 532 216"],
+ "8":["M532 216 Q568 330 516 466"],
+ "9":["M428 104 Q446 190 422 272"],
+ "9a":["M482 140 Q482 226 458 306"],
+ "10":["M532 216 Q508 300 492 384"],
+ "10a":["M516 282 Q490 318 470 350"],
+ "11":["M382 96 Q362 140 350 180"],
+ "12":["M386 100 Q402 170 398 244"],
+ "12a":["M352 182 Q374 240 370 304"],
+ "12b":["M330 226 Q342 282 336 344"],
+ "13":["M350 180 Q320 250 290 300"],
+ "14":["M290 300 Q314 332 324 384"],
+ "14a":["M300 316 Q282 350 272 384"],
+ "14b":["M313 340 Q300 380 298 424"],
+ "15":["M290 300 Q252 372 250 446"]
+};
+
+/* ---------------- State ---------------- */
+const ANAT_DEFAULT={"12":false,"9a":false,"10":true,"10a":false,"12b":true,"14a":false,"14b":false,"16a":false,"16b":false,"16c":false,sepOstia:false,ladType:"III"};
+const blankState = () => ({id:null,dom:"R",lesions:[],diffuse:[],tx:[],grafts:[],branches:[],collats:[],anat:Object.assign({},ANAT_DEFAULT),timi:{LAD:3,LCX:3,RCA:3},notes:"",pt:{},ss2:{},report:""});
+let S = blankState();
+let sel = new Set();      // segments selected for the editor / device
+let editIdx = -1;         // lesion being edited
+let tool = "lesion";
+let curType="plaque", curSev="70", showMoreTypes=false, pendingCollat=null;
+const sub={conduit:"LIMA",gstatus:"patent",bname:"Septal",cgrade:"Rentrop 2",dia:"3.0",dlen:"24"};
+
+const $ = id => document.getElementById(id);
+const fmt = x => (Math.round(x*10)/10).toString();
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),1900);}
+function present(s){
+  const w=W[S.dom][s]; if(w===null||w===undefined) return false;
+  const a=S.anat||ANAT_DEFAULT;
+  if(s in a && !a[s]) return false;
+  if(s==="10a" && !a["10"]) return false;
+  if((s==="5"||s==="12") && a.sepOstia) return false;
+  return true;
+}
+function catOf(v){return v<=22?["low","Low (≤22)"]:v<=32?["int","Intermediate (23–32)"]:["high","High (≥33)"];}
+const lcFirst=s=>s.replace(/^[A-Z](?=[a-z])/,c=>c.toLowerCase());
+const segName=s=>lcFirst(SEG[s].n.replace(/ \(from (RCA|LCx)\)/,""));
+
+/* ---------------- Lesion types ---------------- */
+const LTYPES={
+ plaque:{n:"Plaque",c:"#e53935",scored:true,sev:["<50","50","60","70","80","90","95","99","CTO","ATO"]},
+ thrombus:{n:"Thrombus",c:"#d32f2f",scored:true,sev:["50","70","90","99","Occluded"]},
+ spasm:{n:"Spasm",c:"#00acc1",scored:false,sev:["50","70","90","99","Occluded"]},
+ bridge:{n:"Bridge",c:"#ff8f00",scored:false,sev:["<50","50","70","90"]},
+ scad:{n:"SCAD",c:"#1e5bd8",scored:false,sev:["50","70","90","99","Occluded"]},
+ ectasia:{n:"Ectasia",c:"#a020f0",scored:false,sev:["Type I","Type II","Type III","Type IV"],dil:true},
+ aneurysm:{n:"Aneurysm",c:"#c026d3",scored:false,sev:["Small","Medium","Giant"],dil:true},
+ isr:{n:"ISR",c:"#e67e22",scored:true,sev:["50","70","90","99","Occluded"]}
+};
+const TOKEYS=["CTO","ATO","Occluded"];
+const DILMAG={"Type I":.7,"Type II":.55,"Type III":.45,"Type IV":.35,"Small":.5,"Medium":.8,"Giant":1.15};
+function sevColor(k){ if(TOKEYS.includes(k))return"#222"; if(k==="<50")return"#9aa5b1"; const n=+k; if(n<70)return"#e0a800"; if(n<90)return"#ef6c00"; return"#e53935"; }
+function lesType(l){return LTYPES[l.type||"plaque"]||LTYPES.plaque;}
+/* Lesion colour by character: plaque yellow, calcified white, occlusion black, thrombus purple; others by type */
+function lesColor(l){ const t=l.type||"plaque";
+  if(l.to && (t==="plaque"||t==="thrombus"||t==="isr")) return "#111";
+  if(t==="thrombus") return "#d32f2f";
+  if(t==="isr") return l.to?"#111":"#e67e22";
+  if(t!=="plaque") return LTYPES[t].c;
+  if(l.calc) return "#ffffff";
+  return "#f5c518"; }
+function isScored(l){ return lesType(l).scored && (!!l.to || l.sten>=50) && l.segs.some(present); }
+const newTx=()=>S.tx.filter(t=>t.kind!=="old");
+/* an old stent's status is read from the ISR lesion inside it, so editing that lesion's % updates everything */
+function oldStatus(t){ const l=S.lesions.find(x=>x.type==="isr"&&x.segs.some(s=>t.segs.includes(s)));
+  if(!l) return {status:"patent",pct:""}; return l.to?{status:"occluded",pct:"100"}:{status:"isr",pct:String(l.sten)}; }
+const oldTx=()=>S.tx.filter(t=>t.kind==="old");
+function isTreated(l){ return !!l.tx || S.tx.some(t=>(t.kind==="stent"||t.kind==="dcb") && t.segs.some(s=>l.segs.includes(s))); }
+
+/* ---------------- Scoring ---------------- */
+function nonVisCount(les){
+  if(!les.to || !les.to.first) return 0;
+  let c=0, s=SEG[les.to.first].p;
+  while(s){ if(les.segs.includes(s)) return c; if(present(s)) c++; s=SEG[s].p; }
+  return 0;
+}
+function medinaType(m){
+  const k=(m.p?1:0)+","+(m.d?1:0)+","+(m.s?1:0);
+  return {"1,0,0":"A","0,1,0":"B","1,1,0":"C","1,1,1":"D","0,0,1":"E","1,0,1":"F","0,1,1":"G"}[k]||null;
+}
+function lesionScore(les, dom){
+  dom = dom||S.dom;
+  if(!isScored(les)) return {total:0,parts:["not scored"]};
+  const parts=[]; let t=0;
+  const wsum = les.segs.filter(present).reduce((a,s)=>a+(W[dom][s]||0),0);
+  const mult = les.to?5:2;
+  t += wsum*mult; parts.push(`${fmt(wsum)}×${mult}`);
+  if(les.to){
+    if(les.to.age){t+=1;parts.push("age>3m +1");}
+    if(les.to.blunt){t+=1;parts.push("blunt +1");}
+    if(les.to.bridge){t+=1;parts.push("bridging +1");}
+    const nv=nonVisCount(les); if(nv){t+=nv;parts.push(`non-vis ${nv} +${nv}`);}
+    if(les.to.sb && les.to.sb!=="no"){t+=1;parts.push("SB +1");}
+  }
+  if(les.furc==="tri"){const v=2+Number(les.triN||1);t+=v;parts.push(`trifurc +${v}`);}
+  if(les.furc==="bif"){
+    const ty=medinaType(les.medina||{});
+    if(ty){const v="ABC".includes(ty)?1:2;t+=v;parts.push(`bif ${ty} +${v}`);}
+    if(les.bAng){t+=1;parts.push("angle<70 +1");}
+  }
+  if(les.ao){t+=1;parts.push("ostial +1");}
+  if(les.tort){t+=2;parts.push("tortuous +2");}
+  if(les.l20){t+=1;parts.push(">20mm +1");}
+  if(les.calc){t+=2;parts.push("calcium +2");}
+  if(les.thr){t+=1;parts.push("thrombus +1");}
+  return {total:t,parts};
+}
+function totals(){
+  const diff = S.diffuse.filter(present).length;
+  let ss=diff, rss=diff;
+  S.lesions.forEach(l=>{const v=lesionScore(l).total; ss+=v; if(!isTreated(l)) rss+=v;});
+  return {ss,rss,diff};
+}
+/* Vessel disease: LM ≥50%, other vessels ≥70% (atherosclerotic/thrombotic lesions) */
+function vesselDisease(){
+  const v=new Set(); let lm=false;
+  S.lesions.forEach(l=>{ if(!lesType(l).scored) return;
+    l.segs.forEach(s=>{ if(!present(s))return; const g=SEG[s].v;
+      if(g==="LM"){ if(l.to||l.sten>=50) lm=true; } else if(l.to||l.sten>=70) v.add(g); }); });
+  const n=v.size, names=[...v].map(x=>x==="LCX"?"LCx":x).join(", ");
+  let txt = n===0?"":n===1?`single vessel disease (${names})`:n===2?`double vessel disease (${names})`:`triple vessel disease`;
+  if(lm) txt = n? "left main + "+txt : "isolated left main disease";
+  if(!txt) txt = S.lesions.some(l=>l.segs.some(present)) ? "non-obstructive coronary artery disease" : "normal epicardial coronaries";
+  return {n,lm,txt};
+}
+
+/* ---------------- Tree drawing ---------------- */
+const VW=11;
+const VWID={"5":12,"6":11,"7":10,"8":8.5,"9":8,"9a":6.5,"10":7,"10a":6,"11":10.5,"12":8,"12a":8,"12b":7,"13":9.5,"14":7.5,"14a":6.5,"14b":6.5,"15":8,"1":11,"2":10.5,"3":10,"4":8.5,"16":8.5,"16a":6.5,"16b":6.5,"16c":6.5};
+const elW=els=>(+els[0].getAttribute("data-w")||VW);
+function geoFor(s){
+  if(S.anat&&S.anat.sepOstia){
+    if(s==="6") return ["M314 64 Q396 70 452 112"];
+    if(s==="11") return ["M314 78 Q356 104 350 180"];
+  }
+  return GEO[s];
+}
+/* Drawing scale: lengths in mm are drawn to scale along the vessel (PXMM px per mm), centred on the selected segment(s) */
+const PXMM=4.2, DEF_LES_MM=10;
+function spanMM(els,mm){
+  if(!els.length) return [0,0];
+  const Ls=els.map(e=>e.getTotalLength()), T=Ls.reduce((a,b)=>a+b,0);
+  const L=Math.min(T, Math.max(6, (mm||DEF_LES_MM)*PXMM));
+  const toU=d=>{ let acc=0; for(let i=0;i<Ls.length;i++){ if(d<=acc+Ls[i]) return i+(d-acc)/Ls[i]; acc+=Ls[i]; } return Ls.length; };
+  return [toU((T-L)/2), toU((T+L)/2)];
+}
+function lesSpan(l,els){ return spanMM(els,l.len); }
+function pieceEls(svg,segs){ return segs.filter(present).map(s=>svg.querySelector(`g[data-s="${s}"] .vs`)).filter(Boolean); }
+function pointAt(els,u){
+  const i=Math.min(els.length-1,Math.max(0,Math.floor(u))); const t=Math.min(1,Math.max(0,u-i));
+  const el=els[i], L=el.getTotalLength(), s=t*L;
+  const p=el.getPointAtLength(s), a=el.getPointAtLength(Math.max(0,s-0.6)), b=el.getPointAtLength(Math.min(L,s+0.6));
+  let dx=b.x-a.x, dy=b.y-a.y; const m=Math.hypot(dx,dy)||1; return {x:p.x,y:p.y,nx:-dy/m,ny:dx/m,tx:dx/m,ty:dy/m};
+}
+/* ribbon: polygons following the vessel between u0..u1, half-width given by fn(f) where f∈[0,1] along the span */
+function ribbon(els,u0,u1,hw){
+  const out=[];
+  for(let i=0;i<els.length;i++){
+    const a=Math.max(u0,i), b=Math.min(u1,i+1); if(b<=a) continue;
+    const N=28, L=[], R=[];
+    for(let k=0;k<=N;k++){ const u=a+(b-a)*k/N, f=(u-u0)/(u1-u0); const p=pointAt(els,Math.min(u,i+0.99999)); const w=hw(f);
+      L.push([p.x+p.nx*w,p.y+p.ny*w]); R.push([p.x-p.nx*w,p.y-p.ny*w]); }
+    out.push({L,R,pts:L.concat(R.reverse()).map(q=>q[0].toFixed(1)+","+q[1].toFixed(1)).join(" ")});
+  }
+  return out;
+}
+const smooth=f=>{const r=0.32, sm=x=>x*x*(3-2*x); return f<r? sm(f/r) : f>1-r? sm((1-f)/r) : 1;};
+function drawLesionShape(g,mk,els,u0,u1,sev,col,lumenCol,dil){
+  const w=elW(els)/2+1.3; const sid=(g.ownerSVGElement||$("tree")).id; const fill=col==="#ffffff"?`url(#calc-${sid})`:col;
+  if(dil){ // ectasia / aneurysm: bulge
+    ribbon(els,u0,u1,f=>w*(1+dil*smooth(f))+1.4).forEach(r=>g.appendChild(mk("polygon",{points:r.pts,fill:"#1d1d1d"})));
+    ribbon(els,u0,u1,f=>w*(1+dil*smooth(f))-0.4).forEach(r=>g.appendChild(mk("polygon",{points:r.pts,fill:col,opacity:.35})));
+    return;
+  }
+  // plaque fills the vessel lumen from both walls; the white channel left = (100 − % diameter stenosis) of the lumen
+  const lum=elW(els)/2;
+  ribbon(els,u0,u1,()=>lum+0.15).forEach(r=>g.appendChild(mk("polygon",{points:r.pts,fill:fill})));
+  if(sev<1){
+    ribbon(els,u0,u1,f=>Math.max(0.5,lum*(1-sev*smooth(f)))).forEach(r=>{
+      g.appendChild(mk("polygon",{points:r.pts,fill:lumenCol}));
+      const R=r.pts.split(" ").slice(r.L.length).reverse();
+      const line=pts=>pts.map(q=>Array.isArray(q)?q[0].toFixed(1)+","+q[1].toFixed(1):q).join(" ");
+      g.appendChild(mk("polyline",{points:line(r.L),fill:"none",stroke:"#222","stroke-width":0.9}));
+      g.appendChild(mk("polyline",{points:R.join(" "),fill:"none",stroke:"#222","stroke-width":0.9}));
+    });
+  }
+}
+function drawDevice(g,mk,els,u0,u1,kind,lumenCol,preview){
+  const w=elW(els)/2+1.3, op=preview?0.6:1;
+  if(kind==="old"||kind==="oldstent"){
+    ribbon(els,u0,u1,()=>w+1.8).forEach(r=>{
+      const line=pts=>pts.map(q=>q[0].toFixed(1)+","+q[1].toFixed(1)).join(" ");
+      [r.L, r.pts.split(" ").slice(r.L.length).reverse().map(x=>x.split(",").map(Number))].forEach(edge=>
+        g.appendChild(mk("polyline",{points:line(edge),fill:"none",stroke:"#3a3f45","stroke-width":1.8,"stroke-dasharray":"4 2.5",opacity:op})));
+      const a=r.L[0], z=r.L[r.L.length-1], R=r.pts.split(" ").slice(r.L.length).reverse().map(x=>x.split(",").map(Number));
+      [[a,R[0]],[z,R[R.length-1]]].forEach(([m,n])=>g.appendChild(mk("line",{x1:m[0],y1:m[1],x2:n[0],y2:n[1],stroke:"#3a3f45","stroke-width":1.6,opacity:op})));
+    });
+    return;
+  }
+  if(kind==="stent"){
+    const sc="#2e8b57";
+    ribbon(els,u0,u1,()=>w).forEach(r=>{
+      g.appendChild(mk("polygon",{points:r.pts,fill:kind==="stent"?lumenCol:"none",stroke:sc,"stroke-width":2.2,"stroke-linejoin":"round",opacity:op,"stroke-dasharray":kind==="stent"?"":"3 1.5"}));
+      for(let k=0;k<r.L.length-3;k+=3){const n=r.L.length-1;const q=r.L[k],q2=r.L[k+3],p=r.pts;
+        const R=r.pts.split(" ").slice(r.L.length).reverse().map(x=>x.split(",").map(Number));
+        g.appendChild(mk("line",{x1:q[0],y1:q[1],x2:R[k+3][0],y2:R[k+3][1],stroke:sc,"stroke-width":1,opacity:op}));
+        g.appendChild(mk("line",{x1:R[k][0],y1:R[k][1],x2:q2[0],y2:q2[1],stroke:sc,"stroke-width":1,opacity:op}));}
+    });
+  } else if(kind==="dcb"){
+    ribbon(els,u0,u1,()=>w+1.6).forEach(r=>g.appendChild(mk("polygon",{points:r.pts,fill:"rgba(43,123,214,.28)",stroke:"#2b7bd6","stroke-width":1.8,opacity:op})));
+  } else {
+    ribbon(els,u0,u1,f=>w+3.2*Math.min(1,smooth(f)*1.4)).forEach(r=>g.appendChild(mk("polygon",{points:r.pts,fill:"none",stroke:"#8e44ad","stroke-width":1.8,"stroke-dasharray":"4 2.5",opacity:op})));
+  }
+}
+function vesselOf(s){ const v=SEG[s].v; return v==="LM"?null:v; }
+/* TIMI: fade segments distal to the first lesion in that vessel (or whole vessel if no lesion) */
+function timiLevel(s){
+  const v=vesselOf(s); if(!v) return 3; const g=+S.timi[v]; if(g>=3) return 3;
+  const lesSegs=new Set(); S.lesions.forEach(l=>l.segs.forEach(x=>{if(present(x)&&SEG[x].v===v)lesSegs.add(x);}));
+  let distal = lesSegs.size===0;
+  if(!distal){ let p=SEG[s].p; while(p){ if(lesSegs.has(p)){distal=true;break;} p=SEG[p].p; } }
+  return distal? g : 3;
+}
+/* vessel colours by TIMI flow: [outer, inner, highlight] */
+const TIMICOL={3:["#1d1d1d","#ffffff","#fff"],2:["#1d1d1d","#e9e9e9","#fff"],1:["#1d1d1d","#cfcfcf","#fff"],0:["#9a9a9a","#ffffff","#fff"]};
+const vesselInner=s=>TIMICOL[timiLevel(s)][1];
+function drawTree(svgId, interactive){
+  const svg=$(svgId); const ns="http://www.w3.org/2000/svg";
+  svg.innerHTML="";
+  const mk=(tag,attrs)=>{const e=document.createElementNS(ns,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);return e;};
+  const cap=(x,y,t)=>{const e=mk("text",{x,y,class:"lbl",style:'fill:#222;font-size:13px;font-weight:600;font-style:italic;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif'});e.textContent=t;svg.appendChild(e);};
+  { const defs=mk("defs",{}); defs.innerHTML=`<filter id="rough-${svgId}" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <pattern id="calc-${svgId}" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#fff"/><circle cx="1" cy="1" r=".75" fill="#555"/><circle cx="3" cy="3" r=".55" fill="#888"/></pattern>`; svg.appendChild(defs); }
+  const ROUGH="none";
+
+
+
+  cap(30,236,"RCA"); cap(572,176,"LAD"); cap(296,190,"LCx"); cap(336,112,S.anat&&S.anat.sepOstia?"":"LM");
+  const lblPos={};
+  // pass 1: outlines (all segments), pass 2: lumens — so branch points merge cleanly
+  const gOut=mk("g",{class:"nohit"}), gIn=mk("g",{}); svg.appendChild(gOut); svg.appendChild(gIn);
+  ORDER.slice().reverse().forEach(s=>{
+    if(!present(s)) return;
+    const [d]=geoFor(s); const w=VWID[s]||8;
+    const lv=timiLevel(s), ci=TIMICOL[lv][1];
+    if(interactive && (sel.has(s)||pendingCollat===s)) gOut.appendChild(mk("path",{d,fill:"none",stroke:"#ffb74d","stroke-width":w+12,"stroke-linecap":"round",opacity:.8}));
+    const outer=mk("path",{d,fill:"none",style:`stroke:${lv===0?"#9a9a9a":"#222"};stroke-width:${w+2.6};stroke-linecap:round`});
+    if(lv===0) outer.style.strokeDasharray="6 4";
+    gOut.appendChild(outer);
+    const g=mk("g",{"data-s":s});
+    const hit=mk("path",{d,class:"hit"});
+    const ttl=mk("title",{}); ttl.textContent=`${s} – ${SEG[s].n} (weight ${W[S.dom][s]})`;
+    const vs=mk("path",{d,class:"vs","data-w":w,style:`stroke:${ci};stroke-width:${w};stroke-linecap:round`});
+    g.appendChild(ttl); g.appendChild(hit); g.appendChild(vs);
+    if(S.diffuse.includes(s)) g.appendChild(mk("path",{d,class:"nohit",fill:"none",stroke:"#222","stroke-width":1.6,"stroke-dasharray":"1 4","stroke-linecap":"round"}));
+    if(interactive) hit.addEventListener("click",()=>onSegClick(s));
+    gIn.appendChild(g);
+    const L=vs.getTotalLength(), m=vs.getPointAtLength(L*0.5), a=vs.getPointAtLength(L*0.45), b=vs.getPointAtLength(L*0.55);
+    let nx=-(b.y-a.y), ny=b.x-a.x; const mm=Math.hypot(nx,ny)||1; nx/=mm; ny/=mm;
+    if(Math.abs(ny)>Math.abs(nx)? ny>0 : nx>0){nx=-nx;ny=-ny;}
+    lblPos[s]=[m.x+nx*17,m.y+ny*17]; lblPos[s].base=[m.x,m.y,nx,ny,vs];
+  });
+  // keep segment labels apart: try other side / further out / slide along the vessel
+  { const keys=Object.keys(lblPos), placed=[];
+    const clash=(x,y)=>placed.some(([a,b])=>(a-x)**2+(b-y)**2<24*24);
+    keys.sort((a,b)=>ORDER.indexOf(a)-ORDER.indexOf(b)).forEach(k=>{
+      const [mx,my,nx,ny,vs]=lblPos[k].base; const L=vs.getTotalLength(); let best=null;
+      outer: for(const t of [0.5,0.3,0.7,0.2,0.8]){ const p=vs.getPointAtLength(L*t);
+        for(const d of [17,-17,28,-28]){ const x=p.x+nx*d, y=p.y+ny*d; if(!clash(x,y)){best=[x,y];break outer;} } }
+      if(!best) best=[lblPos[k][0],lblPos[k][1]];
+      lblPos[k]=best; placed.push(best); }); }
+
+
+  { const ao=mk("path",{d:"M264 0 L264 40 Q246 78 262 92 Q280 104 296 98 Q314 106 330 92 Q348 78 330 40 L330 0",class:"nohit",fill:"#fff",stroke:"#222","stroke-width":1.6,"stroke-linejoin":"round"}); svg.appendChild(ao);
+    svg.appendChild(mk("path",{d:"M274 62 Q284 80 296 74 Q308 82 320 62",class:"nohit",fill:"none",stroke:"#222","stroke-width":1}));
+    const t=mk("text",{x:297,y:34,"text-anchor":"middle",class:"lbl",style:'fill:#222;font-size:14px;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif'}); t.textContent="Ao"; svg.appendChild(t); }
+  const layer=mk("g",{class:"nohit"}); svg.appendChild(layer);
+  const marks=mk("g",{class:"nohit"}); svg.appendChild(marks);
+  // side branches: drawn like a small vessel (outline + lumen) so they merge with the parent
+  const brCount={};
+  S.branches.forEach(b=>{
+    if(!present(b.seg)) return; const el=pieceEls(svg,[b.seg]); const k=brCount[b.seg]=(brCount[b.seg]||0)+1;
+    const p=pointAt(el,Math.min(0.85,0.3+0.22*(k-1))); const [lx,ly]=lblPos[b.seg];
+    const inward=!["Acute marginal","RV branch","Conus","SA nodal","Atrial","AV nodal"].includes(b.name), C=[330,300];
+    const dIn=(p.x+p.nx*20-C[0])**2+(p.y+p.ny*20-C[1])**2, dOut=(p.x-p.nx*20-C[0])**2+(p.y-p.ny*20-C[1])**2;
+    const side=(dIn<dOut)===inward?1:-1;
+    const dx=side*p.nx*0.8+p.tx*0.6, dy=side*p.ny*0.8+p.ty*0.6, L=46, ex=p.x+dx*L, ey=p.y+dy*L;
+    const d=`M${p.x.toFixed(1)} ${p.y.toFixed(1)} Q${(p.x+dx*L*0.55+p.tx*8).toFixed(1)} ${(p.y+dy*L*0.55+p.ty*8).toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+    const wb=Math.max(4.5,Math.min(6,(VWID[b.seg]||8)*0.6)), lv=timiLevel(b.seg);
+    gOut.appendChild(mk("path",{d,fill:"none",style:`stroke:${lv===0?"#9a9a9a":"#222"};stroke-width:${wb+2.6};stroke-linecap:round`}));
+    gIn.appendChild(mk("path",{d,class:"nohit",fill:"none",style:`stroke:${vesselInner(b.seg)};stroke-width:${wb};stroke-linecap:round`}));
+    let tx=ex+dx*7, ty=ey+dy*7+4, anc=dx<0?"end":"start";
+    if(anc==="end" && tx<95){ anc="start"; tx=Math.max(4,ex-10); ty=ey+16; }
+    if(anc==="start" && tx>545){ anc="end"; tx=Math.min(636,ex+10); ty=ey+16; }
+    const t=mk("text",{x:tx,y:ty,"text-anchor":anc,style:"font-size:11px;fill:#333;font-style:italic"});t.textContent=b.name;marks.appendChild(t);
+  });
+  // lesions
+  const badges=[];
+  S.lesions.forEach((l,i)=>{
+    if(interactive && i===editIdx && tool==="lesion") return;
+    const els=pieceEls(svg,l.segs); if(!els.length) return;
+    const [u0,u1]=lesSpan(l,els); const col=lesColor(l); const T=lesType(l); const lumenCol=vesselInner(l.segs.find(present));
+    const sev=l.to?1:Math.min(.95,Math.max(0,(l.sten||0)/100));
+    if(l.tx && !S.tx.some(t=>(t.kind==="stent"||t.kind==="dcb")&&t.segs.some(s=>l.segs.includes(s)))) drawDevice(layer,mk,els,u0,u1,"stent",lumenCol);
+    else drawLesionShape(layer,mk,els,u0,u1,sev,col,lumenCol,T.dil?DILMAG[l.sevKey]||.6:0);
+    badges.push([els,(u0+u1)/2,i+1,col]);
+  });
+  // devices
+  S.tx.forEach(t=>{const els=pieceEls(svg,t.segs); if(!els.length)return; const lumenCol=vesselInner(t.segs.find(present)); const [u0,u1]=spanMM(els,+t.len||null); drawDevice(layer,mk,els,u0,u1,t.kind,lumenCol);});
+  // editor / device previews
+  if(interactive && sel.size){
+    const segs=ORDER.filter(s=>sel.has(s)); const els=pieceEls(svg,segs);
+    if(els.length){
+      if(tool==="lesion"){
+        const [e0,e1]=spanMM(els, $("fLen").value===""?null:+$("fLen").value);
+        const l=readEditor(); const T=lesType(l);
+        drawLesionShape(layer,mk,els,e0,e1,l.to?1:Math.min(.95,Math.max(0,l.sten/100)),lesColor(l),vesselInner(segs[0]),T.dil?DILMAG[l.sevKey]||.6:0);
+      } else if(["stent","dcb","balloon","oldstent"].includes(tool)){
+        const [e0,e1]=spanMM(els,+sub.dlen||null); drawDevice(layer,mk,els,e0,e1,tool,vesselInner(segs[0]),true);
+      }
+    }
+  }
+  // grafts
+  let aoK=0;
+  S.grafts.forEach(gr=>{
+    if(!present(gr.target)) return; const el=pieceEls(svg,[gr.target]); const p=pointAt(el,0.55);
+    let ox,oy; const toRight=p.x>296;
+    if(gr.conduit==="LIMA"){ox=630;oy=6;} else if(gr.conduit==="RIMA"){ox=10;oy=6;} else {ox=toRight?330:262;oy=22+aoK*14;aoK++;}
+    const arterial=gr.conduit!=="SVG", col=arterial?"#00897b":"#6d4c41";
+    const dir=p.y>=oy?1:-1, fromAo=(ox===330||ox===262);
+    const d= fromAo ? `M${ox} ${oy} C${ox+(toRight?110:-110)} ${oy} ${p.x+(ox-p.x)*0.2} ${p.y-70} ${p.x} ${p.y}`
+                    : `M${ox} ${oy} C${ox} ${oy+dir*90} ${p.x+(ox-p.x)*0.35} ${p.y-dir*60} ${p.x} ${p.y}`;
+    const under=mk("path",{d,fill:"none",stroke:"#222","stroke-width":8.6,"stroke-linecap":"round"});
+    const path=mk("path",{d,fill:"none",stroke:arterial?"#bfe6df":"#e6d5c8","stroke-width":6,"stroke-linecap":"round"});
+    if(gr.status==="occluded"){ path.setAttribute("stroke-dasharray","8 6"); under.setAttribute("stroke-dasharray","8 6"); }
+    layer.appendChild(under); layer.appendChild(path);
+    const L=path.getTotalLength(), mid=path.getPointAtLength(L*0.45);
+    layer.appendChild(mk("circle",{cx:p.x,cy:p.y,r:4.5,fill:col,stroke:"#fff","stroke-width":1.5}));
+    if(gr.status==="occluded"){const q=path.getPointAtLength(L*0.2);const t=mk("text",{x:q.x,y:q.y+5,"text-anchor":"middle",style:"font-size:16px;font-weight:800;fill:#c0392b"});t.textContent="✕";layer.appendChild(t);}
+    if(gr.status==="stenosed"){const q=path.getPointAtLength(L*0.7);layer.appendChild(mk("circle",{cx:q.x,cy:q.y,r:5,fill:"#e53935",stroke:"#fff","stroke-width":1.5}));}
+    const lab=mk("text",{x:mid.x+6,y:mid.y-6,style:`font-size:11px;font-weight:700;fill:${col}`});lab.textContent=gr.conduit;layer.appendChild(lab);
+  });
+  // collaterals
+  S.collats.forEach(c=>{
+    if(!present(c.from)||!present(c.to)) return;
+    const a=pointAt(pieceEls(svg,[c.from]),0.5), b=pointAt(pieceEls(svg,[c.to]),0.5);
+    const mx=(a.x+b.x)/2, my=(a.y+b.y)/2, dx=b.x-a.x, dy=b.y-a.y, m=Math.hypot(dx,dy)||1;
+    const cx=mx-dy/m*55, cy=my+dx/m*55;
+    const path=mk("path",{d:`M${a.x} ${a.y} Q${cx} ${cy} ${b.x} ${b.y}`,fill:"none",stroke:"none"});
+    layer.appendChild(path);
+    { const L0=path.getTotalLength(), pts=[]; const amp=4.2, waves=Math.max(6,Math.round(L0/14));
+      for(let k=0;k<=160;k++){ const s=L0*k/160, p=path.getPointAtLength(s), q=path.getPointAtLength(Math.min(L0,s+0.5)), r=path.getPointAtLength(Math.max(0,s-0.5));
+        let tx=q.x-r.x, ty=q.y-r.y; const m=Math.hypot(tx,ty)||1; const off=Math.sin(k/160*waves*2*Math.PI)*amp*Math.min(1,Math.min(k,160-k)/12);
+        pts.push(`${(p.x-ty/m*off).toFixed(1)},${(p.y+tx/m*off).toFixed(1)}`); }
+      const w={"Rentrop 1":1.4,"Rentrop 2":2,"Rentrop 3":2.6,"CC 0":1.2,"CC 1":1.8,"CC 2":2.6}[c.grade]||2;
+      layer.appendChild(mk("polyline",{points:pts.join(" "),fill:"none",stroke:"#e67e22","stroke-width":w,"stroke-linejoin":"round","stroke-linecap":"round"})); }
+    const L=path.getTotalLength(), e=path.getPointAtLength(L), e2=path.getPointAtLength(L-9);
+    const ux=(e.x-e2.x)/9, uy=(e.y-e2.y)/9;
+    layer.appendChild(mk("polygon",{points:`${e.x},${e.y} ${e2.x-uy*5},${e2.y+ux*5} ${e2.x+uy*5},${e2.y-ux*5}`,fill:"#e67e22"}));
+    const q=path.getPointAtLength(L/2); const t=mk("text",{x:q.x,y:q.y-6,"text-anchor":"middle",style:"font-size:10.5px;fill:#b35c12;font-weight:600"});t.textContent=c.grade;layer.appendChild(t);
+  });
+  if(interactive && pendingCollat && present(pendingCollat)){const p=pointAt(pieceEls(svg,[pendingCollat]),0.5);layer.appendChild(mk("circle",{cx:p.x,cy:p.y,r:11,fill:"none",stroke:"#e67e22","stroke-width":3}));}
+  // TIMI labels
+  const timiPos={LAD:[560,480],LCX:[296,470],RCA:[40,350]};
+  ["LAD","LCX","RCA"].forEach(v=>{ if(+S.timi[v]===3) return; const [x,y]=timiPos[v];
+    const t=mk("text",{x,y,"text-anchor":"middle",style:"font-size:11px;font-weight:700;fill:#c0392b"});t.textContent=`TIMI ${S.timi[v]}`;marks.appendChild(t);});
+  // lesion number badges
+  badges.forEach(([els,u,num,col])=>{
+    const p=pointAt(els,Math.min(u,els.length-0.00001)); const off=interactive?17:19;
+    const seg=els[Math.min(els.length-1,Math.floor(u))].parentNode.dataset.s; const [lx,ly]=lblPos[seg];
+    const side=((p.x+p.nx*off-lx)**2+(p.y+p.ny*off-ly)**2) >= ((p.x-p.nx*off-lx)**2+(p.y-p.ny*off-ly)**2) ? 1 : -1;
+    const cx=p.x+side*p.nx*off, cy=p.y+side*p.ny*off, r=interactive?9:12;
+    marks.appendChild(mk("circle",{cx,cy,r,fill:col,stroke:col==="#ffffff"?"#222":"#fff","stroke-width":col==="#ffffff"?2.2:2}));
+    const light=["#ffffff","#f5c518"].includes(col); const t=mk("text",{x:cx,y:cy+(interactive?4:5),"text-anchor":"middle",style:`fill:${light?"#222":"#fff"};font-size:${interactive?11:13}px;font-weight:700`});t.textContent=num;marks.appendChild(t);
+  });
+}
+
+/* ---------------- Tools ---------------- */
+function setTool(t){
+  tool=t; pendingCollat=null;
+  if(t!=="lesion"){ editIdx=-1; fillEditor(null); } else sel.clear();
+  if(["stent","dcb","balloon","oldstent"].includes(t)) sel.clear();
+  renderAll();
+}
+function pill(label,on,color,attrs){return `<button class="pill${on?" on":""}" ${attrs}>${color?`<span class="dot" style="background:${color}"></span>`:""}${label}</button>`;}
+function renderToolbar(){
+  document.querySelectorAll("#toolbar .tb").forEach(b=>b.classList.toggle("on",b.dataset.tool===tool));
+  const sb=$("subbar"); let h="";
+  if(tool==="lesion"){
+    h=`<div class="hint">Tap a vessel to add a lesion there (or to edit the lesion already on it). The lesion details open in the Lesion panel.</div>`;
+  } else if(tool==="select") h=`<div class="hint">Tap a segment to see its name and weight, or to open the lesion on it for editing.</div>`;
+  else if(tool==="diffuse") h=`<div class="subrow"><button class="sm" id="sbDiffClear">Clear all diffuse marks</button></div><div class="hint">Tap segments with diffuse disease / small vessels (&lt;2 mm over ≥75% of length) — +1 each. Tap again to remove.</div>`;
+  else if(["stent","dcb","balloon","oldstent"].includes(tool)){
+    const nm={stent:"stent",dcb:"DCB",balloon:"balloon",oldstent:"old stent"}[tool];
+    const dias=["2.0","2.25","2.5","2.75","3.0","3.25","3.5","3.75","4.0","4.5","5.0"], lens=["8","12","15","18","20","24","28","30","33","38","40","48"];
+    h=`<div class="subrow"><span class="lab">Diameter</span><select id="sbDia">${dias.map(d=>`<option${d===sub.dia?" selected":""}>${d}</option>`).join("")}</select> mm
+       <span class="lab" style="min-width:0;margin-left:8px">Length</span><select id="sbLen">${lens.map(d=>`<option${d===sub.dlen?" selected":""}>${d}</option>`).join("")}</select> mm
+       <button class="pri sm" id="sbAdd" ${sel.size?"":"disabled"}>Add ${nm}${sel.size?` to ${ORDER.filter(s=>sel.has(s)).join(", ")}`:""}</button></div>
+       ${tool==="oldstent"?`<div class="subrow"><span class="lab">Year</span><input type="number" id="sbYear" min="1990" max="2030" placeholder="e.g. 2021" style="width:90px" value="${sub.year||""}">
+         <span class="lab" style="min-width:0;margin-left:8px">Status</span>${[["patent","Patent","#2e8b57"],["isr","ISR","#e67e22"],["occluded","Occluded","#111"]].map(([k,n,c])=>pill(n,(sub.ostatus||"patent")===k,c,`data-ostatus="${k}"`)).join("")}
+         ${(sub.ostatus||"patent")==="isr"?`<span class="lab" style="min-width:0;margin-left:8px">ISR</span><select id="sbIsr">${["50","70","90","99"].map(v=>`<option${v===(sub.isr||"70")?" selected":""}>${v}</option>`).join("")}</select> %`:""}</div>`:""}
+       <div class="hint">Tap the segment(s) the ${nm} covers, then Add. ${tool==="oldstent"?"A patent old stent is drawn and reported but not scored. ISR or occlusion adds an ISR lesion at that site, which is scored like a native lesion. Old stents do not lower the residual SYNTAX.":tool==="balloon"?"Balloon-only (POBA) is drawn and reported but does not reduce the residual SYNTAX.":"Lesions under it count as treated for the residual SYNTAX."}</div>`;
+  } else if(tool==="graft"){
+    h=`<div class="subrow"><span class="lab">Conduit</span>${["LIMA","RIMA","SVG","Radial"].map(k=>pill(k,sub.conduit===k,k==="SVG"?"#6d4c41":"#00897b",`data-conduit="${k}"`)).join("")}</div>
+       <div class="subrow"><span class="lab">Status</span>${[["patent","Patent","#2e8b57"],["stenosed","Stenosed","#e53935"],["occluded","Occluded","#222"]].map(([k,n,c])=>pill(n,sub.gstatus===k,c,`data-gstatus="${k}"`)).join("")}</div>
+       <div class="hint">Tap the native segment where the graft lands (distal anastomosis).</div>`;
+  } else if(tool==="branch"){
+    const names=["Septal","Diagonal","Obtuse marginal","Acute marginal","RV branch","Conus","SA nodal","AV nodal","Atrial","Other"];
+    h=`<div class="subrow"><span class="lab">Branch</span>${names.map(k=>pill(k,sub.bname===k,"",`data-bname="${k}"`)).join("")}</div><div class="hint">Tap the parent segment to draw a side branch from it (reported, not scored).</div>`;
+  } else if(tool==="collateral"){
+    const gr=["Rentrop 1","Rentrop 2","Rentrop 3","CC 0","CC 1","CC 2"];
+    h=`<div class="subrow"><span class="lab">Grade</span>${gr.map(k=>pill(k,sub.cgrade===k,"#e67e22",`data-cgrade="${k}"`)).join("")}</div>
+       <div class="hint">${pendingCollat?`Donor: <b>${pendingCollat} · ${SEG[pendingCollat].n}</b> — now tap the recipient segment.`:"Tap the donor segment, then the recipient segment."}</div>`;
+  } else if(tool==="erase") h=`<div class="hint">Tap a segment to remove the most recent item on it (device, graft, collateral, branch, lesion, then diffuse mark).</div>`;
+  sb.innerHTML=h;
+  if($("sbDiffClear")) $("sbDiffClear").onclick=()=>{S.diffuse=[];renderAll();};
+  sb.querySelectorAll("[data-conduit]").forEach(b=>b.onclick=()=>{sub.conduit=b.dataset.conduit;renderToolbar();});
+  sb.querySelectorAll("[data-gstatus]").forEach(b=>b.onclick=()=>{sub.gstatus=b.dataset.gstatus;renderToolbar();});
+  sb.querySelectorAll("[data-bname]").forEach(b=>b.onclick=()=>{sub.bname=b.dataset.bname;renderToolbar();});
+  sb.querySelectorAll("[data-cgrade]").forEach(b=>b.onclick=()=>{sub.cgrade=b.dataset.cgrade;renderToolbar();});
+  sb.querySelectorAll("[data-ostatus]").forEach(b=>b.onclick=()=>{sub.ostatus=b.dataset.ostatus;renderToolbar();});
+  if($("sbYear")) $("sbYear").oninput=e=>{sub.year=e.target.value;};
+  if($("sbIsr")) $("sbIsr").onchange=e=>{sub.isr=e.target.value;};
+  if($("sbDia")){ $("sbDia").onchange=e=>{sub.dia=e.target.value;}; $("sbLen").onchange=e=>{sub.dlen=e.target.value;drawTree("tree",true);};
+    $("sbAdd").onclick=()=>{ const segs=ORDER.filter(s=>sel.has(s)); if(!segs.length)return;
+      if(tool==="oldstent"){
+        const st=sub.ostatus||"patent";
+        S.tx.push({kind:"old",segs,dia:sub.dia,len:sub.dlen,year:sub.year||"",status:st,isr:st==="isr"?(sub.isr||"70"):""});
+        if(st!=="patent"){ const occ=st==="occluded";
+          S.lesions.push({type:"isr",sevKey:occ?"Occluded":(sub.isr||"70"),segs,sten:occ?100:+(sub.isr||70),len:+sub.dlen,
+            to:occ?{age:false,blunt:false,bridge:false,sb:"no",first:null}:null,furc:"none",medina:{p:false,d:false,s:false},bAng:false,triN:"1",ao:false,tort:false,l20:+sub.dlen>20,calc:false,thr:false,tx:false}); }
+        sel.clear(); renderAll(); toast(st==="patent"?"Old stent added (not scored)":"Old stent + ISR lesion added — edit the lesion for more features"); return; }
+      S.tx.push({kind:tool,segs,dia:sub.dia,len:sub.dlen}); sel.clear(); renderAll(); toast(`${tool==="dcb"?"DCB":tool[0].toUpperCase()+tool.slice(1)} ${sub.dia} × ${sub.dlen} mm added`); }; }
+}
+function renderLesionChips(){
+  const box=$("lesTypeChips"); if(!box) return;
+  const main=["plaque","thrombus","spasm"], types=showMoreTypes?Object.keys(LTYPES):main;
+  let h=`<div class="subrow"><span class="lab">Type</span>${types.map(k=>pill(LTYPES[k].n,curType===k,LTYPES[k].c,`data-type="${k}"`)).join("")}${showMoreTypes?"":pill(main.includes(curType)?"More types":"More types · "+LTYPES[curType].n,!main.includes(curType),"",'data-more="1"')}</div>`;
+  h+=`<div class="subrow"><span class="lab">Severity</span>${LTYPES[curType].sev.map(k=>pill(k,curSev===k,curType==="plaque"?sevColor(k):LTYPES[curType].c,`data-sev="${k}"`)).join("")}</div>`;
+  if(!LTYPES[curType].scored) h+=`<div class="hint">${LTYPES[curType].n} is drawn and reported but not counted in the SYNTAX score.</div>`;
+  box.innerHTML=h;
+  box.querySelectorAll("[data-type]").forEach(b=>b.onclick=()=>setType(b.dataset.type));
+  box.querySelectorAll("[data-more]").forEach(b=>b.onclick=()=>{showMoreTypes=true;renderLesionChips();});
+  box.querySelectorAll("[data-sev]").forEach(b=>b.onclick=()=>setSev(b.dataset.sev));
+  // segment picker: segments of the same coronary system
+  const first=ORDER.find(s=>sel.has(s)); const sys = first && SEG[first].v==="RCA" ? ["RCA"] : ["LM","LAD","LCX"];
+  const pool=ORDER.filter(s=>present(s)&&sys.includes(SEG[s].v));
+  $("segPick").innerHTML=pool.map(s=>`<button class="pill${sel.has(s)?" on":""}" data-pick="${s}" title="${SEG[s].n}">${s} · ${SEG[s].n.replace(/ \(.*\)/,"")}</button>`).join("");
+  $("segPick").querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{const s=b.dataset.pick; if(sel.has(s)){ if(sel.size>1) sel.delete(s);} else sel.add(s); renderEditor(); drawTree("tree",true);});
+}
+function openLesionModal(idx,seg){
+  tool="lesion";
+  if(idx>=0){ editIdx=idx; fillEditor(S.lesions[idx]); }
+  else { editIdx=-1; fillEditor(null); sel=new Set([seg]); curType="plaque"; curSev="70"; $("fSten").value=70; }
+  $("btnDelLes").style.display=idx>=0?"inline-block":"none";
+  renderAll(); showPane("pLesion");
+}
+function closeLesionModal(){ editIdx=-1; fillEditor(null); renderAll(); showPane("pLists"); }
+function setType(t){
+  curType=t; $("fThr").checked = (t==="thrombus") || ($("fThr").checked && t==="plaque");
+  const list=LTYPES[t].sev; if(!list.includes(curSev)) curSev = list.includes("70")?"70":list[0];
+  setSev(curSev);
+}
+function setSev(k){
+  curSev=k; const T=LTYPES[curType];
+  if(T.dil){ $("fSten").value=0; $("fTO").checked=false; }
+  else if(TOKEYS.includes(k)){ $("fSten").value=100; $("fTO").checked=true; $("toAge").checked = (k==="CTO"); }
+  else { $("fSten").value = k==="<50"?40:+k; $("fTO").checked=false; }
+  renderEditor(); drawTree("tree",true);
+}
+function onSegClick(s){
+  switch(tool){
+    case "select": {
+      const i=S.lesions.findIndex(l=>l.segs.includes(s));
+      if(i>=0) openLesionModal(i); else toast(`${s} · ${SEG[s].n} · weight ${W[S.dom][s]}`);
+      return; }
+    case "lesion": { const i=S.lesions.findIndex(l=>l.segs.includes(s)); openLesionModal(i,s); return; }
+    case "stent": case "dcb": case "balloon": case "oldstent":
+      if(sel.has(s)) sel.delete(s); else sel.add(s);
+      renderToolbar();
+      drawTree("tree",true); return;
+    case "diffuse": { const i=S.diffuse.indexOf(s); if(i>=0)S.diffuse.splice(i,1); else S.diffuse.push(s); renderAll(); return; }
+    case "graft": S.grafts.push({conduit:sub.conduit,status:sub.gstatus,target:s}); renderAll(); toast(`${sub.conduit} → ${s} added`); return;
+    case "branch": S.branches.push({seg:s,name:sub.bname}); renderAll(); toast(`${sub.bname} branch added`); return;
+    case "collateral":
+      if(!pendingCollat){ pendingCollat=s; renderToolbar(); drawTree("tree",true); return; }
+      if(s!==pendingCollat){ S.collats.push({from:pendingCollat,to:s,grade:sub.cgrade}); toast("Collateral added"); }
+      pendingCollat=null; renderAll(); return;
+    case "erase": eraseOn(s); return;
+  }
+}
+function eraseOn(s){
+  const lists=[["tx",x=>x.segs.includes(s),x=>`${x.kind==="dcb"?"DCB":x.kind==="old"?"old stent":x.kind}`],["grafts",x=>x.target===s,x=>`${x.conduit} graft`],["collats",x=>x.from===s||x.to===s,()=>"collateral"],["branches",x=>x.seg===s,x=>`${x.name} branch`]];
+  for(const [k,f,n] of lists){ for(let i=S[k].length-1;i>=0;i--){ if(f(S[k][i])){ const nm=n(S[k][i]); S[k].splice(i,1); renderAll(); toast("Removed "+nm); return; } } }
+  for(let i=S.lesions.length-1;i>=0;i--){ if(S.lesions[i].segs.includes(s)){ S.lesions.splice(i,1); if(editIdx===i){editIdx=-1;fillEditor(null);} renderAll(); toast("Removed lesion "+(i+1)); return; } }
+  const d=S.diffuse.indexOf(s); if(d>=0){ S.diffuse.splice(d,1); renderAll(); toast("Removed diffuse mark"); return; }
+  toast("Nothing to erase on segment "+s);
+}
+
+/* ---------------- Variants & flow ---------------- */
+const VARS=[["12","Ramus intermedius","Shows segment 12"],["9a","Extra first diagonal (9a)",""],["10","Second diagonal (10)",""],["10a","Extra second diagonal (10a)","Needs D2"],["12b","Second obtuse marginal (12b)",""],["14a","Left posterolateral 14a",""],["14b","Left posterolateral 14b",""],["16a","RCA posterolateral 16a","Right dominance"],["16b","RCA posterolateral 16b","Right dominance"],["16c","RCA posterolateral 16c","Right dominance"],["sepOstia","Separate LAD and LCx ostia","No left main (hides 5)"]];
+function renderVariants(){
+  const a=S.anat;
+  $("varBox").innerHTML=VARS.map(([k,n,h])=>{
+    const dis=(k==="10a"&&!a["10"])||(k.startsWith("16")&&S.dom==="L")||(k==="12"&&a.sepOstia);
+    return `<label class="vitem"${dis?' style="opacity:.5"':""}><input type="checkbox" data-var="${k}" ${a[k]?"checked":""} ${dis?"disabled":""}> ${n} ${h?`<small>${h}</small>`:""}</label>`;}).join("");
+  $("varBox").querySelectorAll("[data-var]").forEach(c=>c.onchange=()=>{S.anat[c.dataset.var]=c.checked; sel.forEach(s=>{if(!present(s))sel.delete(s);}); fillFirstSelect(); renderAll();});
+  if(!$("ladTypeRow")){ const d=document.createElement("div"); d.id="ladTypeRow"; d.className="row"; d.style.margin="6px 0 2px";
+    d.innerHTML='<span class="hint" style="min-width:70px">LAD type</span><div class="seg-toggle" id="ladTypeT">'+["I","II","III","IV"].map(t=>`<button data-lt="${t}">${t}</button>`).join("")+'</div><span class="hint" id="ladTypeHint"></span>';
+    $("varBox").parentNode.insertBefore(d,$("varBox")); }
+  const LT={I:"ends before the apex",II:"reaches the apex",III:"wraps around the apex",IV:"wraps the apex, supplying most of the inferior wall"};
+  $("ladTypeT").querySelectorAll("button").forEach(b=>{ b.classList.toggle("on",b.dataset.lt===(a.ladType||"III")); b.onclick=()=>{S.anat.ladType=b.dataset.lt;renderAll();}; });
+  $("ladTypeHint").textContent=LT[a.ladType||"III"];
+  $("timiBox").innerHTML=["LAD","LCX","RCA"].map(v=>`<div class="timirow"><b>${v==="LCX"?"LCx":v}</b><div class="seg-toggle">${[3,2,1,0].map(g=>`<button data-timi="${v}" data-g="${g}" class="${+S.timi[v]===g?"on":""}">${g}</button>`).join("")}</div></div>`).join("");
+  $("timiBox").querySelectorAll("[data-timi]").forEach(b=>b.onclick=()=>{S.timi[b.dataset.timi]=+b.dataset.g;renderAll();});
+  const changed=Object.keys(ANAT_DEFAULT).filter(k=>a[k]!==ANAT_DEFAULT[k]).length;
+  $("varSum").textContent=`${changed?changed+" variant"+(changed>1?"s":""):"normal anatomy"} · TIMI ${S.timi.LAD}/${S.timi.LCX}/${S.timi.RCA}`;
+  if(document.activeElement!==$("anatNotes")) $("anatNotes").value=S.notes||"";
+}
+
+/* ---------------- Editor ---------------- */
+function readEditor(){
+  const T=LTYPES[curType]||LTYPES.plaque;
+  const to=!T.dil && ($("fTO").checked || Number($("fSten").value)>=100);
+  const sv=Number($("fSten").value);
+  const l={
+    type:curType, sevKey:curSev,
+    segs:ORDER.filter(s=>sel.has(s)),
+    sten: to?100:(isNaN(sv)?70:sv),
+    len: $("fLen").value===""?null:Number($("fLen").value),
+    to: to?{age:$("toAge").checked,blunt:$("toBlunt").checked,bridge:$("toBridge").checked,sb:$("toSB").value,first:$("toFirst").value||null,acute:curSev==="ATO"}:null,
+    furc:$("fFurc").value,
+    medina:{p:$("mP").checked,d:$("mD").checked,s:$("mS").checked},
+    bAng:$("bAng").checked, triN:$("triN").value,
+    ao:$("fAO").checked,tort:$("fTort").checked,l20:$("fL20").checked||(($("fLen").value!=="")&&Number($("fLen").value)>20),
+    calc:$("fCalc").checked,thr:$("fThr").checked||curType==="thrombus",tx:$("fTx").checked
+  };
+  return l;
+}
+function fillEditor(l){
+  sel=new Set(l?l.segs:[]);
+  curType=(l&&l.type)||"plaque"; curSev=(l&&l.sevKey)||(l?(l.to?"CTO":String(l.sten)):"70");
+  if(!["plaque","thrombus","spasm"].includes(curType)) showMoreTypes=true;
+  $("fSten").value=l?l.sten:70; $("fLen").value=l&&l.len!=null?l.len:"";
+  $("fTO").checked=!!(l&&l.to);
+  $("toAge").checked=!!(l&&l.to&&l.to.age); $("toBlunt").checked=!!(l&&l.to&&l.to.blunt);
+  $("toBridge").checked=!!(l&&l.to&&l.to.bridge); $("toSB").value=(l&&l.to&&l.to.sb)||"no";
+  fillFirstSelect(); $("toFirst").value=(l&&l.to&&l.to.first)||"";
+  $("fFurc").value=l?l.furc:"none";
+  $("mP").checked=!!(l&&l.medina&&l.medina.p);$("mD").checked=!!(l&&l.medina&&l.medina.d);$("mS").checked=!!(l&&l.medina&&l.medina.s);
+  $("bAng").checked=!!(l&&l.bAng); $("triN").value=l?l.triN||"1":"1";
+  ["ao:fAO","tort:fTort","l20:fL20","calc:fCalc","thr:fThr","tx:fTx"].forEach(p=>{const[k,id]=p.split(":");$(id).checked=!!(l&&l[k]);});
+}
+function fillFirstSelect(){
+  const cur=$("toFirst").value; const sl=$("toFirst");
+  sl.innerHTML='<option value="">— none / not applicable —</option>'+ORDER.filter(present).map(s=>`<option value="${s}">${s} – ${SEG[s].n}</option>`).join("");
+  sl.value=cur;
+}
+function renderEditor(){
+  const chips=$("selChips");
+  const arr=ORDER.filter(s=>sel.has(s));
+  chips.innerHTML = arr.length? arr.map(s=>`<span class="chip">${s} · ${SEG[s].n}</span>`).join("") : '<span class="hint">none — tap the tree</span>';
+  const to=$("fTO").checked||Number($("fSten").value)>=100;
+  $("toBox").style.display=to?"block":"none";
+  $("bifBox").style.display=$("fFurc").value==="bif"?"block":"none";
+  $("triBox").style.display=$("fFurc").value==="tri"?"block":"none";
+  const mt=medinaType({p:$("mP").checked,d:$("mD").checked,s:$("mS").checked});
+  $("medinaOut").textContent=`Medina ${+$("mP").checked},${+$("mD").checked},${+$("mS").checked}`+(mt?` · type ${mt}`:"");
+  const l=readEditor();
+  if(to && l.to){const nv=nonVisCount(l); $("toNV").textContent = l.to.first? `Non-visualised segments between occlusion and ${l.to.first}: ${nv}` : "";}
+  const sc=lesionScore(l);
+  $("edScore").textContent=arr.length?fmt(sc.total):"0";
+  $("edBreak").textContent=arr.length?"("+sc.parts.join(", ")+")":"";
+  $("btnSaveLes").textContent= editIdx>=0?"Update lesion":"Add lesion";
+  $("edTitle").textContent= (editIdx>=0?`Edit lesion ${editIdx+1}`:"New lesion")+` · ${LTYPES[curType].n}`;
+  $("btnSaveLes").disabled = !arr.length;
+  if($("lesEmpty")){ const has=arr.length>0||editIdx>=0; $("lesEmpty").style.display=has?"none":"block"; $("lesWrap").style.display=has?"block":"none"; }
+  renderLesionChips();
+}
+function sevText(l){
+  const T=lesType(l);
+  if(T.dil) return l.sevKey||"";
+  if(l.to) return l.sevKey==="ATO"?"ATO":(l.sevKey==="CTO"||(!l.sevKey&&l.to.age))?"CTO":"occluded";
+  return (l.sten<50?"<50":l.sten)+"%";
+}
+function featuresText(l){
+  const f=[]; const T=lesType(l);
+  f.push((l.type&&l.type!=="plaque"?T.n+" ":"")+sevText(l));
+  if(l.to){ if(l.to.age)f.push(">3 mo");if(l.to.blunt)f.push("blunt stump");if(l.to.bridge)f.push("bridging");if(l.to.sb&&l.to.sb!=="no")f.push("side branch");if(nonVisCount(l))f.push(nonVisCount(l)+" non-vis seg");}
+  if(l.furc==="bif"){const t=medinaType(l.medina||{}); f.push("bifurcation"+(t?` (Medina ${+l.medina.p},${+l.medina.d},${+l.medina.s})`:""));if(l.bAng)f.push("angle <70°");}
+  if(l.furc==="tri")f.push(`trifurcation (${l.triN} seg)`);
+  if(l.ao)f.push("aorto-ostial");if(l.tort)f.push("tortuous");if(l.l20)f.push(">20 mm");if(l.calc)f.push("heavy Ca");if(l.thr&&l.type!=="thrombus")f.push("thrombus");
+  return f;
+}
+function renderLesions(){
+  const tb=$("lesBody");
+  tb.innerHTML=S.lesions.map((l,i)=>{
+    const sc=lesionScore(l), col=lesColor(l);
+    return `<tr data-row="${i}"><td style="white-space:nowrap"><span class="grip" data-grip="${i}" title="Drag to reorder">⠿</span> <span class="dot" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${col};box-shadow:inset 0 0 0 1px rgba(0,0,0,.35)"></span> <b>${i+1}</b></td><td>${l.segs.join(", ")}</td><td>${featuresText(l).join(" · ")}${isTreated(l)?' <span class="chip g" style="border-color:#2e8b57;color:#2e8b57">treated</span>':""}${!isScored(l)?' <span class="chip g">not scored</span>':""}</td><td class="n"><b>${fmt(sc.total)}</b></td>
+    <td style="white-space:nowrap"><button class="sm" data-ed="${i}">Edit</button> <button class="sm" data-del="${i}">✕</button></td></tr>`;
+  }).join("");
+  $("noLes").style.display=S.lesions.length?"none":"block";
+  tb.querySelectorAll("[data-ed]").forEach(b=>b.onclick=()=>openLesionModal(+b.dataset.ed));
+  tb.querySelectorAll("[data-grip]").forEach(g=>g.addEventListener("pointerdown",e=>startRowDrag(e,+g.dataset.grip)));
+  $("btnAutoNum").style.display=S.lesions.length>1?"inline-block":"none";
+  tb.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{if(confirm("Delete lesion "+(+b.dataset.del+1)+"?")){S.lesions.splice(+b.dataset.del,1);if(editIdx===+b.dataset.del){editIdx=-1;fillEditor(null);}renderAll();}});
+}
+/* ---- lesion order: numbering = position in the list ---- */
+function moveLesion(from,to){
+  if(to<0||to>=S.lesions.length||from===to) return;
+  const [l]=S.lesions.splice(from,1); S.lesions.splice(to,0,l);
+  if(editIdx===from) editIdx=to; else if(editIdx>=0){ if(from<editIdx&&to>=editIdx) editIdx--; else if(from>editIdx&&to<=editIdx) editIdx++; }
+  renderAll(); $("reportText").value=""; toast(`Lesion moved to #${to+1}`);
+}
+let rowDrag=null;
+function startRowDrag(e,idx){
+  e.preventDefault(); const tb=$("lesBody"); const rows=[...tb.querySelectorAll("tr[data-row]")];
+  rowDrag={idx,to:idx,rows}; rows[idx].classList.add("dragrow");
+  const move=ev=>{ if(!rowDrag) return; const y=ev.clientY; let to=rows.length-1;
+    for(let i=0;i<rows.length;i++){ const r=rows[i].getBoundingClientRect(); if(y<r.top+r.height/2){ to=i; break; } }
+    if(to>rowDrag.idx && y>=rows[rows.length-1].getBoundingClientRect().top+rows[rows.length-1].getBoundingClientRect().height/2) to=rows.length-1;
+    else if(to>rowDrag.idx) to=to-1;
+    rowDrag.to=Math.max(0,Math.min(rows.length-1,to));
+    rows.forEach((r,i)=>r.classList.toggle("dropabove",i===rowDrag.to&&rowDrag.to<rowDrag.idx)||r.classList.toggle("dropbelow",i===rowDrag.to&&rowDrag.to>rowDrag.idx)); };
+  const up=()=>{ window.removeEventListener("pointermove",move); window.removeEventListener("pointerup",up); window.removeEventListener("pointercancel",up);
+    const d=rowDrag; rowDrag=null; if(d) moveLesion(d.idx,d.to); };
+  window.addEventListener("pointermove",move); window.addEventListener("pointerup",up); window.addEventListener("pointercancel",up);
+}
+/* auto-number: LM → LAD → LCx → RCA, proximal to distal */
+function autoNumber(){
+  const vOrder={LM:0,LAD:1,LCX:2,RCA:3};
+  const key=l=>{ const s=l.segs.find(present)||l.segs[0]; return [vOrder[SEG[s].v]??9, ORDER.indexOf(s)]; };
+  const cur=S.lesions[editIdx];
+  S.lesions.sort((a,b)=>{const A=key(a),B=key(b); return A[0]-B[0]||A[1]-B[1];});
+  if(cur) editIdx=S.lesions.indexOf(cur);
+  renderAll(); $("reportText").value=""; toast("Lesions renumbered LM → LAD → LCx → RCA");
+}
+function segList(segs){ const n=segs.filter(present).map(segName); if(n.length<=1) return n[0]||"";
+  const a=n[0], b=n[n.length-1], wa=a.split(" "), wb=b.split(" ");
+  if(wa.length===2 && wb.length===2 && wa[1]===wb[1]) return `${wa[0]} to ${wb[0]} ${wa[1]}`;
+  return `${a} to ${b}`; }
+function planText(){ const nm={stent:"stenting",dcb:"drug-coated balloon",balloon:"balloon angioplasty"};
+  if(!newTx().length) return "Medical management.";
+  return "PCI — "+newTx().map(t=>`${nm[t.kind]} to ${segList(t.segs)}`).join("; ")+"."; }
+function deviceText(t){ if(t.kind==="old"){ const o=oldStatus(t); return `Prior stent ${t.dia} × ${t.len} mm${t.year?` (${t.year})`:""} in ${segList(t.segs)} — ${o.status==="isr"?`in-stent restenosis ${o.pct}%`:o.status==="occluded"?"occluded":"patent"}`; }
+  const nm={stent:"Stent",dcb:"DCB",balloon:"Balloon"}[t.kind]; return `${nm} ${t.dia} × ${t.len} mm to ${segList(t.segs)}`; }
+function renderAnnots(){
+  const rows=[];
+  S.tx.forEach((t,i)=>rows.push([`<b style="color:${{stent:"#2e8b57",dcb:"#2b7bd6",balloon:"#8e44ad",old:"#4a4f55"}[t.kind]}">${{stent:"Stent",dcb:"DCB",balloon:"Balloon",old:"Old stent"}[t.kind]}</b>`,`${t.dia} × ${t.len} mm · ${t.segs.join(", ")}${t.kind==="old"?(()=>{const o=oldStatus(t);return ` · ${t.year?t.year+" · ":""}${o.status==="isr"?"ISR "+o.pct+"%":o.status}`;})():""}`,"tx",i]));
+  S.grafts.forEach((g,i)=>rows.push([`<b style="color:${g.conduit==="SVG"?"#6d4c41":"#00897b"}">${g.conduit}</b>`,`to ${g.target} · ${g.status}`,"grafts",i]));
+  S.branches.forEach((b,i)=>rows.push([`<b>Branch</b>`,`${b.name} from ${b.seg}`,"branches",i]));
+  S.collats.forEach((c,i)=>rows.push([`<b style="color:#e67e22">Collateral</b>`,`${c.from} → ${c.to} · ${c.grade}`,"collats",i]));
+  $("annBody").innerHTML=rows.map(r=>`<tr><td style="width:90px">${r[0]}</td><td>${r[1]}</td><td style="text-align:right"><button class="sm" data-rk="${r[2]}" data-ri="${r[3]}">✕</button></td></tr>`).join("");
+  $("noAnn").style.display=rows.length?"none":"block";
+  $("annBody").querySelectorAll("[data-rk]").forEach(b=>b.onclick=()=>{S[b.dataset.rk].splice(+b.dataset.ri,1);renderAll();});
+}
+function renderTotals(){
+  const t=totals();
+  $("ssTotal").textContent=fmt(t.ss); $("rssTotal").textContent=fmt(t.rss);
+  const [c,lab]=catOf(t.ss); $("ssCat").innerHTML=`<span class="cat ${c}">${lab}</span>`;
+  $("rssCat").textContent = t.rss===0?"complete revasc.":t.rss<=8?"reasonable incomplete (≤8)":"incomplete (>8)";
+  $("lesCount").textContent=S.lesions.length; const vd=vesselDisease().txt; $("vdLabel").textContent=vd[0].toUpperCase()+vd.slice(1);
+  $("diffCount").textContent=S.diffuse.filter(present).length;
+  const p=S.pt||{}; $("topPatient").textContent=p.name||"New patient";
+  $("topPatient2").textContent=[p.age&&(p.age+" y"),p.sex,p.ef&&("EF "+p.ef+"%"),S.ss2&&S.ss2.crcl&&("CrCl "+S.ss2.crcl),p.id].filter(Boolean).join(" · ");
+  $("s2ss").textContent=fmt(t.ss);
+}
+function renderAll(){
+  drawTree("tree",true); renderToolbar(); renderEditor(); renderLesions(); renderAnnots(); renderTotals(); renderVariants(); renderSS2(); renderPatient();
+  document.querySelectorAll(".domT button").forEach(b=>b.classList.toggle("on",b.dataset.d===S.dom));
+  autosave();
+}
+
+/* ---------------- SYNTAX II ---------------- */
+// Official points→4-year mortality curve (fitted to the published nomogram; max error <0.6%)
+const ss2Mort = p => 1-Math.exp(-Math.exp(-5.13998+0.083163*p));
+function readSS2(){
+  S.ss2={lm:$("s2lm").checked,age:$("s2age").value,sex:$("s2sex").value,ef:$("s2ef").value,crcl:$("s2crcl").value,copd:$("s2copd").checked,pvd:$("s2pvd").checked,w:$("cgW").value,cr:$("cgCr").value,lmManual:S.ss2.lmManual};
+}
+function fillSS2(){
+  const s=S.ss2||{};
+  $("s2lm").checked=!!s.lm;$("s2age").value=s.age||"";$("s2sex").value=s.sex||"M";$("s2ef").value=s.ef||"";$("s2crcl").value=s.crcl||"";
+  $("s2copd").checked=!!s.copd;$("s2pvd").checked=!!s.pvd;$("cgW").value=s.w||"";$("cgCr").value=s.cr||"";
+}
+/* SYNTAX score II (2013) — points per the published nomogram (Farooq V et al, Lancet 2013;381:639-50).
+   CrCl capped at 90 mL/min, LVEF at 50%. Validated against the published worked examples (±1 point). */
+function ss2Calc(){
+  const s=S.ss2||{}, ss=totals().ss;
+  const age=+s.age, cr=+s.crcl, ef=+s.ef; if(!age||!cr||!ef) return null;
+  const crc=Math.min(cr,90), efc=Math.min(ef,50), lm=s.lm?1:0, fem=s.sex==="F"?1:0, copd=s.copd?1:0, pvd=s.pvd?1:0;
+  const pci = 7.93 + 0.285*ss + 0.3046*(age-40) + 0.2422*(90-crc) + 0.688*(50-efc) + 2.48*(1-lm) + 6.34*fem + 3.54*copd + 12.27*pvd;
+  const cabg= 0.71*(age-40) + 0.1108*(90-crc) + 0.2023*(50-efc) + 4.56*lm + 6.25*(1-fem) + 12.4*copd + 12.27*pvd;
+  const mp=ss2Mort(pci)*100, mc=ss2Mort(cabg)*100;
+  const rec = Math.abs(pci-cabg)<=3 ? "Equipoise — PCI or CABG" : pci>cabg ? "Favours CABG" : "Favours PCI";
+  return {pci,cabg,mp,mc,rec};
+}
+function renderSS2(){
+  const hasLM = present("5") && S.lesions.some(l=>l.segs.includes("5")&&isScored(l));
+  if(hasLM && !S.ss2.lmManual){ $("s2lm").checked=true; S.ss2.lm=true; }
+  const out=$("s2out"); const r=ss2Calc();
+  if($("topSS2")) $("topSS2").innerHTML = r? `PCI ${r.pci.toFixed(0)} (${r.mp.toFixed(1)}%) · CABG ${r.cabg.toFixed(0)} (${r.mc.toFixed(1)}%)<br><b>${r.rec}</b>` : "enter age, CrCl, LVEF";
+  if(!r){ out.innerHTML='<span class="hint">Enter age, CrCl (or weight + creatinine) and LVEF to calculate.</span>'; return; }
+  const bar=(v,col)=>`<div class="bar"><i style="width:${Math.min(100,v*2)}%;background:${col}"></i></div>`;
+  out.innerHTML=`<table><tr><th></th><th class="n">Points</th><th class="n">4-y mortality</th><th style="width:40%"></th></tr>
+   <tr><td>PCI</td><td class="n">${r.pci.toFixed(1)}</td><td class="n"><b>${r.mp.toFixed(1)}%</b></td><td>${bar(r.mp,"#d9483b")}</td></tr>
+   <tr><td>CABG</td><td class="n">${r.cabg.toFixed(1)}</td><td class="n"><b>${r.mc.toFixed(1)}%</b></td><td>${bar(r.mc,"#16395c")}</td></tr></table>
+   <div class="okbox" style="margin-top:8px"><b>${r.rec}</b> <span class="hint">(approximate — the official tool tests whether the two predictions differ statistically)</span></div>`;
+}
+
+/* ---------------- Report ---------------- */
+const VNAME={LM:"Left main",LAD:"LAD",LCX:"LCx",RCA:"RCA"};
+function lesionPhrase(l,whereOv){
+  const segs=l.segs.filter(present); const where=whereOv!=null?whereOv:segList(segs).replace(/^(\w+) to (\w+) (\w+)$/,'$1 to $2 $3');
+  const T=lesType(l), t=l.type||"plaque"; let core;
+  const pct = l.sten<50?"<50%":l.sten+"%";
+  if(t==="ectasia") core=`${where} ectasia (Markis ${String(l.sevKey||"").replace("Type ","type ")})`;
+  else if(t==="aneurysm") core=`${where} ${String(l.sevKey||"").toLowerCase()} aneurysm`;
+  else if(t==="bridge") core=`${where} myocardial bridge with ${pct} systolic compression`;
+  else if(t==="spasm") core=l.to?`${where} spasm causing occlusion`:`${where} ${pct} vasospasm`;
+  else if(t==="scad") core=l.to?`${where} spontaneous coronary artery dissection with occlusion`:`${where} spontaneous coronary artery dissection with ${pct} luminal compromise`;
+  else if(t==="isr") core=l.to?`${where} in-stent occlusion`:`${where} ${pct} in-stent restenosis`;
+  else if(l.to){ const k=sevText(l); core=`${where} ${k==="CTO"?"chronic total occlusion":k==="ATO"?"acute total occlusion":"total occlusion"}${t==="thrombus"?" (thrombotic)":""}`; }
+  else core=`${where} ${l.sten<50?"non-significant (<50%) plaque":pct+" stenosis"}`;
+  const f=[];
+  if(l.thr && !(l.to&&t==="thrombus")) f.push("with thrombus");
+  if(l.len!=null) f.push(`length ~${l.len} mm`); else if(l.l20) f.push("long lesion (>20 mm)");
+  if(l.furc==="bif"){const ty=medinaType(l.medina||{}); f.push(`bifurcation lesion${ty?` (Medina ${+l.medina.p},${+l.medina.d},${+l.medina.s})`:""}`+(l.bAng?", angle <70°":""));}
+  if(l.furc==="tri") f.push("trifurcation lesion");
+  if(l.ao) f.push("aortoostial");
+  if(l.calc) f.push("heavily calcified"); if(l.tort) f.push("severe tortuosity");
+  if(l.to){ const x=[]; if(l.to.blunt)x.push("blunt stump"); if(l.to.bridge)x.push("bridging collaterals"); if(l.to.first)x.push(`distal vessel filling from segment ${l.to.first}`); if(x.length) f.push(x.join(", ")); }
+  let s=core; if(f.length){ s += (f[0].startsWith("with")?" ":", ")+f.join(", "); }
+  s=s.replace(/, with/g," with");
+  return s[0].toUpperCase()+s.slice(1)+".";
+}
+function anatDesc(v){
+  const a=S.anat||ANAT_DEFAULT, has=s=>present(s);
+  const list=xs=>xs.length<=1?(xs[0]||""):xs.slice(0,-1).join(", ")+" and "+xs[xs.length-1];
+  if(v==="LM"){ if(!has("5")) return ""; return has("12")?"Trifurcates into LAD, ramus intermedius and LCx.":"Bifurcates into LAD and LCx."; }
+  if(v==="LAD"){ const d=[]; if(has("9")) d.push(has("9a")?"D1 (with a branch)":"D1"); if(has("10")) d.push(has("10a")?"D2 (with a branch)":"D2");
+    return `Type ${a.ladType||"III"} LAD${({I:" (ends before the apex)",II:" (reaches the apex)",III:" (wraps the apex)",IV:" (wraps the apex)"})[a.ladType||"III"]}${d.length?", gives "+list(d):""}.`; }
+  if(v==="LCX"){ const b=[]; if(has("12a")) b.push("OM1"); if(has("12b")) b.push("OM2"); if(has("14")) b.push(S.dom==="L"?"LPL":"LPL"); if(has("15")) b.push("PDA");
+    return `${S.dom==="L"?"Dominant":"Non-dominant"} LCx${b.length?", gives "+list(b):""}.`; }
+  if(v==="RCA"){ if(S.dom==="L") return "Non-dominant RCA."; const b=[]; if(has("4")) b.push("PDA"); if(has("16")) b.push("PLVB");
+    return `Dominant RCA${b.length?", gives "+list(b):""}.`; }
+  return "";
+}
+function anatShort(v){
+  const a=S.anat||ANAT_DEFAULT, has=s=>present(s), j=xs=>xs.join(", ");
+  if(v==="LM") return has("5")?(has("12")?"Trifurcation (ramus)":"Bifurcates"):"Absent";
+  if(v==="LAD"){ const d=[]; if(has("9")) d.push(has("9a")?"D1 (+br)":"D1"); if(has("10")) d.push(has("10a")?"D2 (+br)":"D2"); return `Type ${a.ladType||"III"}${d.length?" · "+j(d):""}`; }
+  if(v==="LCX"){ const b=[]; if(has("12a")) b.push("OM1"); if(has("12b")) b.push("OM2"); if(has("14")) b.push("LPL"); if(has("15")) b.push("PDA"); return `${S.dom==="L"?"Dominant":"Non-dominant"}${b.length?" · "+j(b):""}`; }
+  if(v==="RCA"){ if(S.dom==="L") return "Non-dominant"; const b=[]; if(has("4")) b.push("PDA"); if(has("16")) b.push("PLVB"); return `Dominant${b.length?" · "+j(b):""}`; }
+  return "";
+}
+/* Segment-wise description: main vessel parts + branch groups, each "normal" unless something is marked there */
+const VMAIN={LM:[["5",""]],LAD:[["6","proximal"],["7","mid"],["8","distal"]],LCX:[["11","proximal"],["13","mid"],["13","distal"]],RCA:[["1","proximal"],["2","mid"],["3","distal"]]};
+function vGroups(v){
+  if(v==="LM") return [["Ramus intermedius",["12"]]];
+  if(v==="LAD") return [["Diagonals",["9","9a","10","10a"]]];
+  if(v==="LCX") return S.dom==="L"?[["OMs",["12a","12b"]],["PDA, PLVB",["15","14","14a","14b"]]]:[["OMs",["12a","12b","14","14a","14b"]]];
+  if(v==="RCA") return S.dom==="R"?[["PDA, PLVB",["4","16","16a","16b","16c"]]]:[];
+  return [];
+}
+const BRLABEL={"9":"D1","9a":"D1 branch","10":"D2","10a":"D2 branch","12":"Ramus intermedius","12a":"OM1","12b":"OM2","14":"LPL","14a":"LPL branch (14a)","14b":"LPL branch (14b)","15":"PDA","4":"PDA","16":"PLVB","16a":"PLV branch (16a)","16b":"PLV branch (16b)","16c":"PLV branch (16c)"};
+/* Part-by-part description: each main part / branch is "normal" or carries the lesion found there */
+function vesselReport(v){
+  const firstSeg=l=>l.segs.find(present);
+  const mainParts=VMAIN[v].filter(([s])=>present(s)).map(([s,n])=>({s,n}));
+  const brSegs=[].concat(...vGroups(v).map(g=>g[1])).filter(present);
+  const own=S.lesions.filter(l=>{const f=firstSeg(l);return f&&SEG[f].v===v;});
+  const covering=s=>S.lesions.filter(l=>l.segs.includes(s));
+  const oldOn=s=>oldTx().find(t=>t.segs.includes(s));
+  // main vessel
+  const items=[], done=new Set();
+  mainParts.forEach((p,i)=>{
+    const ls=covering(p.s);
+    if(!ls.length){ items.push(oldOn(p.s)&&!S.lesions.some(l=>l.type==="isr"&&l.segs.includes(p.s))?{k:"stent",n:p.n}:{k:"normal",n:p.n}); return; }
+    ls.forEach(l=>{
+      if(done.has(l)) return; done.add(l);
+      if(!own.includes(l)){ items.push({k:"ext",n:p.n,src:SEG[firstSeg(l)].v}); return; }
+      const cov=mainParts.filter(q=>l.segs.includes(q.s)).map(q=>q.n).filter((x,j,arr)=>arr.indexOf(x)===j);
+      const where=v==="LM"?"":(cov.length>1?`${cov[0]} to ${cov[cov.length-1]}`:cov[0]);
+      const into=l.segs.filter(s=>present(s)&&SEG[s].v!==v); 
+      items.push({k:"les",l,where,into:into.length?into.map(segName).join(", "):""});
+    });
+  });
+  // lesions starting in a branch of this vessel
+  const branches=[], bdone=new Set();
+  brSegs.forEach(s=>{
+    const ls=covering(s).filter(l=>!done.has(l));
+    if(!ls.length){ if(!S.lesions.some(l=>l.segs.includes(s))) branches.push({k:"normal",n:BRLABEL[s]||segName(s)}); return; }
+    ls.forEach(l=>{ if(bdone.has(l)) return; bdone.add(l); branches.push({k:"les",l,where:BRLABEL[firstSeg(l)]||segName(firstSeg(l))}); });
+  });
+  const prefix={LM:"",LAD:`Type ${(S.anat||{}).ladType||"III"}`,LCX:S.dom==="L"?"Dominant":"Non-dominant",RCA:S.dom==="R"?"Dominant":"Non-dominant"}[v];
+  const extras=[];
+  const br=S.branches.filter(b=>present(b.seg)&&SEG[b.seg].v===v).map(b=>`${b.name} branch from ${segName(b.seg)}`); if(br.length) extras.push(br.join("; ")+".");
+  oldTx().filter(t=>{const f0=t.segs.find(present);return f0&&SEG[f0].v===v;}).forEach(t=>{const o=oldStatus(t); extras.push(`Prior stent ${t.dia} × ${t.len} mm${t.year?` (${t.year})`:""} in ${segList(t.segs)} — ${o.status==="isr"?"in-stent restenosis "+o.pct+"%":o.status==="occluded"?"occluded":"patent"}.`);});
+  const dif=S.diffuse.filter(s=>present(s)&&SEG[s].v===v); if(dif.length) extras.push(`Diffusely diseased / small calibre: ${dif.map(segName).join(", ")}.`);
+  if(v!=="LM" && +S.timi[v]<3) extras.push(`TIMI ${S.timi[v]} flow.`);
+  if(S.pt["n"+v]) extras.unshift(S.pt["n"+v]+".");
+  return {prefix,items,branches,extras,absent:v==="LM"&&!present("5")};
+}
+const lcf=s=>s.replace(/^([A-Z])(?=[a-z])/,c=>c.toLowerCase());
+function itemText(it,v){
+  if(it.k==="normal") return v==="LM"?"Normal":`${it.n} normal`;
+  if(it.k==="stent") return `${it.n} patent prior stent`;
+  if(it.k==="ext") return `${it.n} involved by the ${it.src==="LM"?"left main":it.src} lesion`;
+  let p=parenize(lesionPhrase(it.l,it.where)); if(it.into) p+=` extending into ${it.into}`; return v==="LM"&&!it.where?p.replace(/^\s*/,""):lcf(p);
+}
+/* merge runs of consecutive normal parts: "proximal, mid, distal normal" */
+function mergeNormals(items,fmtN){
+  const out=[]; let run=[];
+  const flush=()=>{ if(run.length){ out.push({k:"normal",n:run.join(", ")}); run=[]; } };
+  items.forEach(it=>{ if(it.k==="normal") run.push(it.n); else { flush(); out.push(it); } }); flush(); return out;
+}
+function vesselLine(v){
+  const r=vesselReport(v);
+  if(r.absent) return "Absent — separate LAD and LCx ostia.";
+  let first=mergeNormals(r.items).map(it=>itemText(it,v)).join(", ");
+  first=(r.prefix?r.prefix+", ":"")+first; first=first[0].toUpperCase()+first.slice(1)+".";
+  const lines=[[first].concat(r.extras).join(" ")];
+  if(r.branches.length) lines.push(mergeNormals(r.branches).map(it=>it.k==="normal"?`${it.n} normal`:parenize(lesionPhrase(it.l,it.where))).join(", ")+".");
+  return lines.join("\n");
+}
+function vesselLineOld(v,noAnat){
+  if(v==="LM" && !present("5")) return "Absent — separate LAD and LCx ostia.";
+  const les=S.lesions.filter(l=>{const f=l.segs.find(present);return f&&SEG[f].v===v;});
+  const ext=S.lesions.filter(l=>!les.includes(l)&&l.segs.some(s=>present(s)&&SEG[s].v===v));
+  const parts=les.map(lesionPhrase);
+  ext.forEach(l=>parts.push(`Involved by the ${SEG[l.segs.find(present)].v==="LM"?"left main":SEG[l.segs.find(present)].v} lesion extending into ${l.segs.filter(s=>present(s)&&SEG[s].v===v).map(segName).join(", ")}.`));
+  const br=S.branches.filter(b=>present(b.seg)&&SEG[b.seg].v===v).map(b=>`${b.name} branch from ${segName(b.seg)}`);
+  if(br.length) parts.push(br.join("; ")+".");
+  oldTx().filter(t=>{const f0=t.segs.find(present);return f0&&SEG[f0].v===v;}).forEach(t=>{const o=oldStatus(t); parts.push(`Prior stent ${t.dia} × ${t.len} mm${t.year?` (${t.year})`:""} in ${segList(t.segs)} — ${o.status==="isr"?"in-stent restenosis "+o.pct+"%":o.status==="occluded"?"occluded":"patent"}.`);});
+  const dif=S.diffuse.filter(s=>present(s)&&SEG[s].v===v); if(dif.length) parts.push(`Diffusely diseased / small calibre: ${dif.map(segName).join(", ")}.`);
+  if(v!=="LM" && +S.timi[v]<3) parts.push(`TIMI ${S.timi[v]} flow.`);
+  if(S.pt["n"+v]) parts.unshift(S.pt["n"+v]+".");
+  const an=noAnat?"":anatDesc(v);
+  if(!parts.length) return (an?an+" ":"")+"Normal.";
+  return (an?an+" ":"")+parts.join(" ");
+}
+function anatomyLine(){
+  const a=S.anat, x=[];
+  if(S.grafts.length) x.push("Prior CABG");
+  if(oldTx().length) x.push("Prior PCI");
+  if(a.sepOstia) x.push("separate LAD and LCx ostia (no left main)");
+  const nm=v=>v[1].replace(/ \(.*\)/,"").toLowerCase();
+  const rel=VARS.filter(([k])=>k!=="sepOstia"&&!(k.startsWith("16")&&S.dom==="L")&&!(k==="12"&&a.sepOstia));
+  const added=rel.filter(([k])=>a[k]&&!ANAT_DEFAULT[k]).map(nm), absent=rel.filter(([k])=>!a[k]&&ANAT_DEFAULT[k]).map(nm);
+  if(added.length) x.push("present: "+added.join(", "));
+  if(absent.length) x.push("absent: "+absent.join(", "));
+  if(!x.length) return "Normal.";
+  const s=x.join("; "); return s[0].toUpperCase()+s.slice(1)+".";
+}
+function buildReport(){
+  readPatient();
+  const p=S.pt, t=totals(), vd=vesselDisease();
+  const L=[]; const row=(k,v)=>String(v).split("\n").forEach((ln,i)=>L.push(`${(i?"":k+":").padEnd(17)}${ln}`));
+  L.push("CORONARY ANGIOGRAPHY REPORT"); L.push("─".repeat(60));
+  L.push(`Name: ${p.name||"—"}    Age/Sex: ${p.age||"—"}/${p.sex||"—"}    ID: ${p.id||"—"}`);
+  L.push(`Date: ${p.date||"—"}    Indication: ${p.ind||"—"}`);
+  L.push(`Access: ${p.access||"—"}    Catheters: ${p.cath||"—"}    Contrast: ${p.contrast||"—"}${p.ef?`    LVEF: ${p.ef}%`:""}`);
+  L.push("");
+  row("Dominance", S.dom==="R"?"Right":"Left");
+  row("Anatomy", anatomyLine());
+  row("Left main", vesselLine("LM"));
+  ["LAD","LCX","RCA"].forEach(v=>row(VNAME[v], vesselLine(v)));
+  if(S.grafts.length) row("Grafts", S.grafts.map(g=>`${g.conduit} to ${segName(g.target)} — ${g.status}`).join("; ")+".");
+  if(S.collats.length) row("Collaterals", S.collats.map(c=>`From ${segName(c.from)} → ${segName(c.to)} (${c.grade})`).join("; ")+".");
+  if(S.notes) row("Notes", S.notes);
+  L.push("");
+  const imp = vd.txt.startsWith("normal")||vd.txt.startsWith("non-") ? vd.txt : "Coronary artery disease — "+vd.txt;
+  row("Impression", imp[0].toUpperCase()+imp.slice(1)+".");
+  const scored=S.lesions.map((l,i)=>[i,l]).filter(([,l])=>isScored(l));
+  if(scored.length){
+    const [,lab]=catOf(t.ss);
+    const br=scored.map(([i,l])=>`L${i+1} ${fmt(lesionScore(l).total)}`); if(t.diff) br.push(`diffuse ${t.diff}`);
+    row("SYNTAX score", `${fmt(t.ss)} (${lab.replace(/ \(.*\)/,"").toLowerCase()}).${S.grafts.length?" Native vessels only; SYNTAX is not validated after CABG.":""}${oldTx().length?" Prior PCI: patent stents not scored, ISR scored as native lesions.":""}`);
+    const r2=ss2Calc(); if(r2) row("SYNTAX II", `PCI ${r2.pci.toFixed(0)} (4-y mortality ${r2.mp.toFixed(1)}%), CABG ${r2.cabg.toFixed(0)} (${r2.mc.toFixed(1)}%) — ${r2.rec}.`); if(false) row("SYNTAX II", `PCI ${s2.pci} (4-y mortality ${(ss2Mort(+s2.pci)*100).toFixed(1)}%), CABG ${s2.cabg} (${(ss2Mort(+s2.cabg)*100).toFixed(1)}%).`);
+  }
+  row("Plan", planText());
+  if(newTx().length) row("Residual SYNTAX", `${fmt(t.rss)} after the planned PCI (approximate).`);
+  L.push(""); L.push(""); L.push("Signature: ____________________"); L.push(p.op||DEF_OP); L.push("Interventional Cardiology"); L.push("Reg. No. "+(p.reg||DEF_REG));
+  return L.join("\n");
+}
+const PFIELDS={reg:"pReg",name:"pName",id:"pId",age:"pAge",sex:"pSex",date:"pDate",op:"pOp",ind:"pInd",access:"pAccess",cath:"pCath",contrast:"pContrast",ef:"pEF",adv:"pAdv",nLM:"nLM",nLAD:"nLAD",nLCX:"nLCX",nRCA:"nRCA"};
+function readPatient(){for(const k in PFIELDS) S.pt[k]=$(PFIELDS[k]).value;}
+function fillPatient(){for(const k in PFIELDS){ const v=S.pt[k]; $(PFIELDS[k]).value = v!=null?v:(k==="sex"?"M":k==="access"?"Right radial":k==="op"?DEF_OP:k==="reg"?DEF_REG:k==="cath"?"Tiger 5F":k==="contrast"?"Omnipaque 30 ml":""); } if(!S.pt.date) $("pDate").value=new Date().toISOString().slice(0,10);}
+
+/* ---------------- Patient diagram ---------------- */
+function renderPatient(){}
+const DEF_OP="Dr Kedarnath Chintala MD DM";
+const DEF_REG="APMC/FMR/95985";
+/* ---------------- Colour PDF report ---------------- */
+/* severity colour for positive findings: occlusion / ≥90% deep red, 70–89% red, 50–69% amber, <50% grey */
+function sevCol(l){ const T=lesType(l); if(T.dil) return "#8e24aa"; if(l.to) return "#8b0000"; if(l.sten>=90) return "#b71c1c"; if(l.sten>=70) return "#d32f2f"; if(l.sten>=50) return "#c76a00"; return "#555"; }
+function parenize(s){ s=s.replace(/\.$/,""); const i=s.indexOf(", "); return i>0? s.slice(0,i)+" ("+s.slice(i+2)+")" : s; }
+function posFind(l,whereOv,paren){
+  const c=sevCol(l); let s=esc(paren?parenize(lesionPhrase(l,whereOv)):lesionPhrase(l,whereOv));
+  s=s.replace(/(\d{2,3}% (?:stenosis|in-stent restenosis|vasospasm|systolic compression|luminal compromise)|non-significant \(&lt;50%\) plaque|chronic total occlusion|acute total occlusion|total occlusion|in-stent occlusion|spasm causing occlusion|occlusion)/i,`<b style="color:${c}">$1</b>`);
+  s=s.replace(/(heavily calcified|with thrombus|\(thrombotic\)|bifurcation lesion[^,.]*|aortoostial|severe tortuosity)/g,`<b>$1</b>`);
+  return `<span style="color:#111">${s}</span>`;
+}
+const VCOL={LM:"#6a3d9a",LAD:"#1f5fae",LCX:"#1d7a4f",RCA:"#b8322a"};
+function lesTag(l){ const t=l.type||"plaque"; const T=lesType(l); const c=lesColor(l);
+  const light=["#ffffff","#f5c518"].includes(c); const lab=(t!=="plaque"?T.n+" ":"")+(l.calc&&t==="plaque"?"Ca ":"")+sevText(l);
+  return `<span class="pr-chip" style="background:${c};color:${light?"#222":"#fff"}">${esc(lab)}</span>`; }
+function buildPrint(){
+  readPatient(); readSS2();
+  const p=S.pt, s2=S.ss2, t=totals(), vd=vesselDisease(), r2=ss2Calc();
+  const mm=Math.max(0,+$("lhmm").value||0);
+  const d=p.date?new Date(p.date):new Date(); const dd=String(d.getDate()).padStart(2,"0")+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getFullYear()).slice(2);
+  const cat=catOf(t.ss)[1].replace(/ \(.*\)/,"");
+  const E=x=>esc(x||"—");
+  const imp=(()=>{const i=vd.txt.startsWith("normal")||vd.txt.startsWith("non-")?vd.txt:"Coronary artery disease — "+vd.txt; return i[0].toUpperCase()+i.slice(1)+".";})();
+  const scored=S.lesions.map((l,i)=>[i,l]).filter(([,l])=>isScored(l));
+  let h=`<div style="height:${mm}mm"></div>
+  <div class="pr-head"><h1>CORONARY ANGIOGRAM REPORT</h1></div>
+  <table class="pr-t">
+   <tr><th>Patient</th><td>${E(p.name)}</td><th>Age / Sex</th><td>${E(p.age)} / ${E(p.sex)}</td><th>Hospital ID</th><td>${E(p.id)}</td></tr>
+   <tr><th>Date</th><td>${p.date?dd:"—"}</td><th>LVEF</th><td>${p.ef?esc(p.ef)+"%":"—"}</td><th>CrCl</th><td>${s2.crcl?esc(s2.crcl)+" mL/min":"—"}</td></tr>
+   <tr><th>Indication</th><td colspan="5" style="white-space:pre-wrap">${E(p.ind)}</td></tr>
+   <tr><th>Access</th><td>${E(p.access)}</td><th>Catheters</th><td>${E(p.cath)}</td><th>Contrast</th><td>${E(p.contrast)}</td></tr>
+   <tr><th>Operator</th><td colspan="5">${esc(p.op||DEF_OP)}</td></tr>
+  </table>
+  <div class="pr-row"><div class="pr-fig"><svg id="prTree" class="tree" viewBox="0 0 640 520"></svg>
+    <div class="pr-leg"><span><i style="background:#f5c518"></i>Plaque</span><span><i style="background:#fff;outline:0.5pt solid #555"></i>Calcified</span><span><i style="background:#d32f2f"></i>Thrombus</span><span><i style="background:#111"></i>Occlusion</span><span><i style="background:#2e8b57"></i>Stent</span><span><i style="background:#2b7bd6"></i>DCB</span><span><i style="background:#8e44ad"></i>Balloon</span>${oldTx().length?'<span><i style="background:#4a4f55"></i>Old stent</span><span><i style="background:#e67e22"></i>ISR</span>':""}</div></div>
+   <div>
+    <table class="pr-t">
+     <tr><th style="width:44%">Anatomy</th><td>${S.dom==="R"?"Right":"Left"} dominant · ${esc(anatomyLine().replace(/\.$/,""))}</td></tr>
+     <tr><th>TIMI flow</th><td>LAD ${S.timi.LAD} · LCx ${S.timi.LCX} · RCA ${S.timi.RCA}</td></tr>
+     <tr><th>SYNTAX score I</th><td><b style="font-size:13pt;color:${{low:"#2e7d4f",int:"#b7791f",high:"#c0392b"}[catOf(t.ss)[0]]}">${fmt(t.ss)}</b> (${cat.toLowerCase()})</td></tr>
+     <tr><th>Residual SYNTAX</th><td>${newTx().length?`<b style="font-size:13pt;color:#16697a">${fmt(t.rss)}</b> after planned PCI (approx.)`:"—"}</td></tr>
+     <tr><th>SYNTAX score II</th><td>${r2?`PCI ${r2.pci.toFixed(0)} pts (${r2.mp.toFixed(1)}%), CABG ${r2.cabg.toFixed(0)} pts (${r2.mc.toFixed(1)}%)<br>4-year mortality · ${r2.rec}`:"—"}</td></tr>
+    </table>
+    ${S.grafts.length?'<div style="font-size:8.5pt;color:#333">SYNTAX scored on native vessels only; not validated after CABG.</div>':""}
+    ${oldTx().length?'<div style="font-size:8.5pt;color:#333">Prior PCI: patent stents not scored; ISR scored as native lesions. SYNTAX was not validated after previous PCI.</div>':""}
+   </div></div>
+  <div class="pr-sec">Findings</div><table class="pr-f">`;
+  const NORM=t=>`<span style="color:#2e7d32;font-weight:600">${t}</span>`;
+  const lesH=l=>`<span class="pr-sq" style="background:${lesColor(l)}"></span>${posFind(l)}${isTreated(l)?" <i style='color:#1d7a4f'>(treated)</i>":""}`;
+  ["LM","LAD","LCX","RCA"].forEach(v=>{
+    const name={LM:"Left main",LAD:"LAD",LCX:"LCx",RCA:"RCA"}[v];
+    const r=vesselReport(v); let lines=[];
+    if(r.absent) lines.push("Absent — separate LAD and LCx ostia.");
+    else {
+      const parts=mergeNormals(r.items).map(it=>{
+        if(it.k==="normal") return NORM(v==="LM"?"Normal":`${it.n} normal`);
+        if(it.k==="stent"||it.k==="ext") return esc(itemText(it,v));
+        const sq=`<span class="pr-sq" style="background:${lesColor(it.l)}"></span>`;
+        let s=posFind(it.l,it.where,true); if(it.into) s+=` extending into ${esc(it.into)}`; if(v!=="LM"||it.where) s=s.replace(/(<span style="color:#111">)([A-Z])(?=[a-z])/,(m,a,c)=>a+c.toLowerCase());
+        return sq+s+(isTreated(it.l)?" <i style='color:#1d7a4f'>(treated)</i>":"");
+      });
+      lines.push((r.prefix?`<b style="font-weight:600">${r.prefix}</b>, `:"")+parts.join(", "));
+      r.extras.forEach(x=>lines.push(`<span style="color:#333">${esc(x)}</span>`));
+      if(r.branches.length) lines.push(mergeNormals(r.branches).map(it=>it.k==="normal"?NORM(`${esc(it.n)} normal`):`<span class="pr-sq" style="background:${lesColor(it.l)}"></span>`+posFind(it.l,it.where,true)+(isTreated(it.l)?" <i style='color:#1d7a4f'>(treated)</i>":"")).join(", "));
+    }
+    h+=`<tr><td class="v" style="color:${VCOL[v]};border-left:4pt solid ${VCOL[v]}">${name}</td><td>${lines.filter(Boolean).join("<br>")}</td></tr>`;
+  });
+  if(S.grafts.length) h+=`<tr><td class="v">Grafts</td><td>${S.grafts.map(g=>`${g.conduit} to ${esc(segName(g.target))} — ${g.status}`).join("<br>")}</td></tr>`;
+  if(S.collats.length) h+=`<tr><td class="v">Collaterals</td><td>${S.collats.map(c=>`From ${esc(segName(c.from))} to ${esc(segName(c.to))} (${c.grade})`).join("<br>")}</td></tr>`;
+  if(S.notes) h+=`<tr><td class="v">Notes</td><td>${esc(S.notes)}</td></tr>`;
+  h+=`</table>
+  <div class="pr-imp" style="${/^Coronary artery disease/.test(imp)?"border-color:#b71c1c;background:#fdecea":"border-color:#2e7d32;background:#edf7ee"}"><h3 style="color:${/^Coronary artery disease/.test(imp)?"#b71c1c":"#2e7d32"}">Impression</h3>${esc(imp)}</div>`;
+  h+=`<div style="display:flex;gap:10px;align-items:flex-start;margin-top:2px"><div style="flex:1">`;
+  h+=`<div class="pr-box"><h3>Plan</h3>${esc(planText())}</div>`;
+  h+=`
+  </div><div class="pr-sign"><div><div style="height:13mm"></div><div style="border-top:0.8pt solid #000;padding-top:3px">${esc(p.op||DEF_OP)}</div><div style="font-weight:400;font-size:10pt">Interventional Cardiology</div><div style="font-weight:400;font-size:9.5pt">Reg. No. ${esc(p.reg||DEF_REG)}</div></div></div></div>`;
+  $("printArea").innerHTML=h;
+  drawTree("prTree",false);
+  fitPrint(mm);
+  return `${(p.name||"Patient").trim()} ${dd} CAG`;
+}
+/* Size the diagram so the whole report fits one A4 page (277 mm printable height) when possible */
+function fitPrint(mm){
+  const pa=$("printArea"), row=pa.querySelector(".pr-row"); if(!row) return;
+  const hz=document.documentElement.style.zoom; document.documentElement.style.zoom="";
+  try{ fitPrintInner(pa,row); } finally { document.documentElement.style.zoom=hz; }
+}
+function fitPrintInner(pa,row){
+  const avail=(277-7)*96/25.4, H=()=>pa.getBoundingClientRect().height;
+  pa.style.zoom="";
+  const steps=[1.45,1.3,1.15,1.0,0.9,0.8,0.7,0.62];
+  for(const f of steps){ row.style.gridTemplateColumns=`minmax(0,${f}fr) minmax(0,1fr)`; if(H()<=avail) return; }
+  // still too long: keep a readable diagram and scale the whole report slightly
+  row.style.gridTemplateColumns="minmax(0,0.75fr) minmax(0,1fr)";
+  for(const z of [0.97,0.94,0.91,0.88]){ pa.style.zoom=z; if(H()<=avail) return; }
+}
+function renderPreview(force){
+  const pv=$("repPreview"); if(!pv) return;
+  if(force) { S.reportHtml=null; S.reportZoom=""; }
+  if(S.reportHtml){ pv.innerHTML=S.reportHtml.replace(/prTree/g,"pvRepTree"); }
+  else { buildPrint(); pv.innerHTML=$("printArea").innerHTML.replace(/prTree/g,"pvRepTree"); S.reportZoom=$("printArea").style.zoom||""; }
+  pv.style.zoom=S.reportZoom||"";
+  pv.querySelectorAll(".pr-fig").forEach(f=>f.setAttribute("contenteditable","false"));
+  const lh=pv.firstElementChild; if(lh&&lh.style&&lh.style.height) lh.setAttribute("contenteditable","false");
+  $("repEdited").style.display=S.reportHtml?"inline-block":"none"; $("repStale").style.display=S.reportHtml?"block":"none";
+  scalePreview();
+}
+function scalePreview(){ const w=$("repPreviewWrap"), pv=$("repPreview"); if(!w||!pv) return; const k=Math.min(1,(w.clientWidth-20)/pv.offsetWidth); pv.style.transform=`scale(${k})`; w.style.height=(pv.offsetHeight*k*(+(pv.style.zoom||1))+20)+"px"; }
+window.addEventListener("resize",()=>{ if($("tReport").classList.contains("on")) scalePreview(); });
+function printColour(){
+  let name=buildPrint();
+  if(S.reportHtml){ $("printArea").innerHTML=S.reportHtml.replace(/pvRepTree/g,"prTree"); $("printArea").style.zoom=S.reportZoom||""; }
+  const pt=$("prTree"); if(pt && pt.closest("#printArea") && !pt.querySelector("path")) drawTree("prTree",false);
+  const old=document.title; document.title=name;
+  document.body.classList.add("prmode"); const hz=document.documentElement.style.zoom; document.documentElement.style.zoom="";
+  let done=false; const restore=()=>{ if(done) return; done=true; document.body.classList.remove("prmode"); document.title=old; document.documentElement.style.zoom=hz; };
+  window.addEventListener("afterprint",()=>setTimeout(restore,300),{once:true});
+  // Android Chrome builds the print preview after print() returns, so keep the print layout until the user is back
+  const back=()=>{ document.removeEventListener("pointerdown",back,true); setTimeout(restore,200); };
+  setTimeout(()=>{ window.print(); setTimeout(()=>document.addEventListener("pointerdown",back,true),1500); },300);
+}
+
+/* ---------------- Persistence ---------------- */
+const LS_KEY="syntaxWorkbench.cases.v1", LS_CUR="syntaxWorkbench.current.v1";
+function lsGet(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}}
+function autosave(){ readPatient(); readSS2(); S.report=$("reportText").value; lsSet(LS_CUR,S); }
+function loadState(st){
+  S=Object.assign(blankState(),JSON.parse(JSON.stringify(st)));
+  editIdx=-1; pendingCollat=null; fillEditor(null); fillPatient(); fillSS2(); fillFirstSelect();
+  $("reportText").value=S.report||""; renderAll();
+}
+function saveCase(quiet){
+  autosave();
+  const cases=lsGet(LS_KEY,[]);
+  if(!S.id) S.id="c"+Date.now();
+  S.saved=new Date().toISOString(); S.ssCached=totals().ss;
+  const i=cases.findIndex(c=>c.id===S.id); if(i>=0) cases[i]=JSON.parse(JSON.stringify(S)); else cases.unshift(JSON.parse(JSON.stringify(S)));
+  const ok=lsSet(LS_KEY,cases); if(!quiet) toast(ok?"Case saved in this browser":"Could not save — storage unavailable. Use Export.");
+}
+function renderCases(){
+  const cases=lsGet(LS_KEY,[]);
+  $("casesBody").innerHTML=cases.map((c,i)=>`<tr><td>${esc((c.pt&&c.pt.name)||"Unnamed")}${c.pt&&c.pt.id?` <span class="hint">${esc(c.pt.id)}</span>`:""}</td><td>${(c.pt&&c.pt.date)||(c.saved||"").slice(0,10)}</td><td class="n">${fmt(c.ssCached||0)}</td>
+  <td style="white-space:nowrap"><button class="sm" data-open="${i}">Open</button> <button class="sm" data-rm="${i}">Delete</button></td></tr>`).join("");
+  $("noCases").style.display=cases.length?"none":"block";
+  $("casesBody").querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{loadState(cases[+b.dataset.open]);closeModals();toast("Case opened");});
+  $("casesBody").querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{if(confirm("Delete this saved case? This cannot be undone.")){cases.splice(+b.dataset.rm,1);lsSet(LS_KEY,cases);renderCases();}});
+}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function download(name,text,type){const b=new Blob([text],{type:type||"text/plain"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
+function closeModals(){document.querySelectorAll(".modal").forEach(m=>m.classList.remove("on"));}
+
+/* ---------------- Wiring ---------------- */
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",t.id===b.dataset.tab));
+  if(b.dataset.tab==="tReport") renderPreview(false);
+});
+document.querySelectorAll(".domT button").forEach(b=>b.onclick=()=>{
+  if(S.dom===b.dataset.d) return;
+  S.dom=b.dataset.d; [...sel].forEach(s=>{if(!present(s))sel.delete(s);}); fillFirstSelect(); renderAll();
+});
+["fSten","fLen","fTO","toAge","toBlunt","toBridge","toSB","toFirst","fFurc","mP","mD","mS","bAng","triN","fAO","fTort","fL20","fCalc","fThr","fTx"].forEach(id=>{
+  $(id).addEventListener("input",()=>{ if(id==="fTO"&&$("fTO").checked) $("fSten").value=100; if(id==="fTO"&&!$("fTO").checked&&+$("fSten").value>=100) $("fSten").value=90; if(id==="fSten"){ $("fTO").checked=+$("fSten").value>=100; const k=String(+$("fSten").value); curSev = LTYPES[curType].sev.includes(k)?k:(+$("fSten").value>=100?(LTYPES[curType].sev.includes("CTO")?"CTO":"Occluded"):null); renderToolbar(); } if(id==="fLen"&&$("fLen").value!=="") $("fL20").checked=+$("fLen").value>20; renderEditor(); if(id==="fSten"||id==="fTO"||id==="fLen") drawTree("tree",true);});
+});
+$("btnSaveLes").onclick=()=>{
+  const l=readEditor(); if(!l.segs.length) return;
+  if(editIdx>=0) S.lesions[editIdx]=l; else S.lesions.push(l);
+  editIdx=-1; fillEditor(null); renderAll(); showPane("pLists"); toast("Lesion saved");
+};
+$("btnCancelEd").onclick=closeLesionModal;
+$("btnDelLes").onclick=()=>{ if(editIdx>=0 && confirm("Delete lesion "+(editIdx+1)+"?")){ S.lesions.splice(editIdx,1); closeLesionModal(); toast("Lesion deleted"); } };
+document.querySelectorAll("#toolbar .tb").forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
+$("anatNotes").addEventListener("input",()=>{S.notes=$("anatNotes").value;autosave();});
+["s2age","s2sex","s2ef","s2crcl","s2copd","s2pvd","cgW","cgCr"].forEach(id=>$(id).addEventListener("input",()=>{readSS2();renderSS2();autosave();}));
+$("s2lm").addEventListener("input",()=>{S.ss2.lmManual=true;readSS2();renderSS2();autosave();});
+$("btnCG").onclick=()=>{
+  const age=+$("s2age").value, w=+$("cgW").value, cr=+$("cgCr").value;
+  if(!age||!w||!cr){alert("Enter age (above), weight and serum creatinine.");return;}
+  let v=((140-age)*w)/(72*cr); if($("s2sex").value==="F") v*=0.85;
+  $("s2crcl").value=Math.round(v); readSS2(); renderSS2(); autosave(); toast("CrCl = "+Math.round(v)+" mL/min");
+};
+$("btnAutoNum").onclick=autoNumber;
+$("btnOfficial").onclick=()=>window.open("https://syntaxscore.org/calculator/start.htm","_blank","noopener");
+window._x=()=>{
+  readSS2(); const s=S.ss2;
+  const txt=`SYNTAX I ${fmt(totals().ss)} | Age ${s.age||"?"} | CrCl ${s.crcl||"?"} | LVEF ${s.ef||"?"} | LM ${s.lm?"yes":"no"} | ${s.sex==="F"?"female":"male"} | COPD ${s.copd?"yes":"no"} | PVD ${s.pvd?"yes":"no"}`;
+  copyText(txt);
+};
+function copyText(t){ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("Copied"),()=>{const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");toast("Copied");}catch(e){} ta.remove();}); }
+Object.values(PFIELDS).forEach(id=>$(id).addEventListener("input",()=>{readPatient(); if(!S.reportHtml && $("tReport").classList.contains("on")) renderPreview(false);if(id==="pAge"&&!$("s2age").value){$("s2age").value=$("pAge").value;readSS2();} if(id==="pSex"){$("s2sex").value=$("pSex").value;readSS2();} autosave();}));
+$("btnGen").onclick=()=>{ if(S.reportHtml && !confirm("Rebuild the report from the diagram? Your edits will be replaced.")) return; renderPreview(true); autosave(); };
+$("repPreview").addEventListener("input",()=>{ S.reportHtml=$("repPreview").innerHTML; $("repEdited").style.display="inline-block"; $("repStale").style.display="block"; autosave(); });
+$("reportText").addEventListener("input",autosave);
+$("btnCopyRep").onclick=()=>copyText(S.reportHtml?$("repPreview").innerText:buildReport());
+function printTab(id){document.querySelectorAll(".tab").forEach(t=>t.classList.remove("printme"));$(id).classList.add("printme");if(id==="tReport")$("reportPrint").textContent=$("reportText").value;window.print();}
+$("btnPrintRep").onclick=printColour;
+try{ const v=localStorage.getItem("syntaxWorkbench.lhmm"); if(v!==null) $("lhmm").value=v; }catch(e){}
+$("lhmm").addEventListener("input",()=>{ try{localStorage.setItem("syntaxWorkbench.lhmm",$("lhmm").value);}catch(e){} if(!S.reportHtml) renderPreview(false); });
+$("lh0").onclick=()=>{ $("lhmm").value=0; $("lhmm").dispatchEvent(new Event("input")); };
+$("lh40").onclick=()=>{ $("lhmm").value=40; $("lhmm").dispatchEvent(new Event("input")); };
+
+$("btnNew").onclick=()=>{ if((S.lesions.length||S.pt.name) && !confirm("Start a new case? Unsaved changes to the current case will be lost.")) return; loadState(blankState()); openPatient(true); };
+$("btnSave").onclick=saveCase;
+
+/* ---------------- Google Drive backup (own Apps Script) ---------------- */
+const CK="syntaxWorkbench.cloudUrl";
+function cUrl(){try{return (localStorage.getItem(CK)||"").trim();}catch(e){return "";}}
+function cStat(t){ $("cStat").textContent=t; }
+const cHm=()=>{const d=new Date();return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");};
+function caseFileName(){ const p=S.pt||{}; const d=p.date?new Date(p.date):new Date();
+  const dd=String(d.getDate()).padStart(2,"0")+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getFullYear()).slice(2);
+  return `${(p.name||"Patient").trim()} ${dd} CAG`.replace(/[\\/:*?"<>|]+/g,"_"); }
+let cBusy=false;
+function cloudBackup(quiet){
+  const u=cUrl();
+  if(!u){ if(!quiet){ toast("Add your Drive backup link first (Report settings)"); $("cloudUrl").focus(); } return; }
+  readPatient(); readSS2(); if(!S.pt.name){ if(!quiet) toast("Enter the patient name first"); return; }
+  if(cBusy) return; cBusy=true;
+  if(!S.id) S.id="c"+Date.now();
+  S.saved=new Date().toISOString(); S.ssCached=totals().ss;
+  try{ saveCase(true); }catch(e){}
+  const body=JSON.stringify({id:S.id,name:caseFileName(),data:S});
+  cStat("Backing up…");
+  // Google's reply cannot be read by the app, so send once and then confirm with a list request
+  fetch(u,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body})
+   .then(()=>{ cStat("Sent at "+cHm()+", checking…");
+     return fetch(u+(u.includes("?")?"&":"?")+"action=list").then(r=>r.json()).then(j=>{
+       const f=(j.list||[]).find(x=>x.id===S.id);
+       cStat(f?"Backed up to Drive at "+cHm():"Sent at "+cHm()+" (not yet confirmed; check the CAG reports folder)"); })
+     .catch(()=>cStat("Sent at "+cHm()+" (could not confirm; check the CAG reports folder)")); })
+   .catch(()=>cStat("Backup failed: no internet connection. Try again."))
+   .finally(()=>{ cBusy=false; });
+}
+function cloudOpen(){
+  const u=cUrl(); if(!u){ toast("Add your Drive backup link first"); return; }
+  cStat("Loading list from Drive…");
+  fetch(u+(u.includes("?")?"&":"?")+"action=list").then(r=>r.json()).then(j=>{
+    const L=(j.list||[]).sort((a,b)=>(b.updated||"").localeCompare(a.updated||""));
+    const sel=$("cloudList"); sel.innerHTML=L.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("");
+    sel.style.display=L.length?"":"none"; $("btnCloudLoad").style.display=L.length?"":"none";
+    cStat(L.length?L.length+" case(s) on Drive":"No cases on Drive yet");
+  }).catch(()=>cStat("Could not read the list. Check the link and that access is set to Anyone."));
+}
+function cloudLoad(){
+  const u=cUrl(), id=$("cloudList").value; if(!u||!id) return;
+  cStat("Loading case…");
+  fetch(u+(u.includes("?")?"&":"?")+"action=get&id="+encodeURIComponent(id)).then(r=>r.json()).then(j=>{
+    if(!j.ok||!j.data) throw 0; loadState(j.data); autosave(); cStat("Loaded from Drive"); toast("Case loaded from Drive");
+  }).catch(()=>cStat("Could not load that case."));
+}
+$("cloudUrl").value=cUrl();
+$("cloudUrl").addEventListener("change",()=>{ try{localStorage.setItem(CK,$("cloudUrl").value.trim());}catch(e){} cStat($("cloudUrl").value.trim()?"Backup link saved":"Backup off"); });
+$("btnBackup").onclick=()=>cloudBackup(false);
+$("btnCloudOpen").onclick=cloudOpen;
+$("btnCloudLoad").onclick=cloudLoad;
+
+$("btnCases").onclick=()=>{renderCases();$("mCases").classList.add("on");};
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=closeModals);
+document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m){ if(m.id==="mLesion") closeLesionModal(); else if(m.id==="mPatient"||m.id==="mAnat") {} else closeModals(); }}));
+$("btnExport").onclick=()=>download("syntax_cases.json",JSON.stringify(lsGet(LS_KEY,[]),null,1),"application/json");
+$("btnExportCur").onclick=()=>{autosave();download(`syntax_${(S.pt.name||"case").replace(/\W+/g,"_")}.json`,JSON.stringify(S,null,1),"application/json");};
+$("btnImportBtn").onclick=()=>$("fileImport").click();
+$("fileImport").onchange=e=>{
+  const f=e.target.files[0]; if(!f) return; const r=new FileReader();
+  r.onload=()=>{ try{ const d=JSON.parse(r.result);
+      if(Array.isArray(d)){ const cases=lsGet(LS_KEY,[]); d.forEach(c=>{if(c&&c.lesions&&!cases.some(x=>x.id===c.id))cases.push(c);}); lsSet(LS_KEY,cases); renderCases(); toast(d.length+" case(s) imported"); }
+      else if(d&&d.lesions){ loadState(d); closeModals(); toast("Case opened"); }
+      else alert("Not a SYNTAX Workbench file.");
+    }catch(err){alert("Could not read file: "+err.message);} e.target.value=""; };
+  r.readAsText(f);
+};
+
+/* ---------------- Right-side panes ---------------- */
+function showPane(id){ document.querySelectorAll("#rtabs button").forEach(b=>b.classList.toggle("on",b.dataset.pane===id)); document.querySelectorAll("#rpanel .pane").forEach(p=>p.classList.toggle("on",p.id===id));
+  if(id==="pLesion"){ const has=sel.size>0||editIdx>=0; $("lesEmpty").style.display=has?"none":"block"; $("lesWrap").style.display=has?"block":"none"; }
+  if(id==="pAnat") renderVariants();
+  if(window.innerWidth<861) $("rpanel").scrollIntoView({behavior:"smooth",block:"start"}); }
+document.querySelectorAll("#rtabs button").forEach(b=>b.onclick=()=>{ if(b.dataset.pane==="pPatient") openPatient(false); else showPane(b.dataset.pane); });
+/* ---------------- Patient wizard ---------------- */
+let wizard=false;
+function openPatient(wiz){
+  wizard=!!wiz; readPatient(); readSS2(); const p=S.pt, s=S.ss2;
+  $("wName").value=p.name||""; $("wId").value=p.id||""; $("wAge").value=p.age||s.age||""; $("wSex").value=p.sex||s.sex||"M";
+  $("wWt").value=s.w||""; $("wCr").value=s.cr||""; $("wCrcl").value=s.crcl||""; $("wEF").value=p.ef||s.ef||"";
+  $("wDate").value=p.date||new Date().toISOString().slice(0,10); $("wInd").value=p.ind||""; $("wCopd").checked=!!s.copd; $("wPvd").checked=!!s.pvd;
+  $("wizStep1").style.display=wizard?"block":"none"; $("btnPtNext").textContent=wizard?"Next: anatomy":"Save";
+  showPane("pPatient");
+}
+function wizCrcl(){ const age=+$("wAge").value,w=+$("wWt").value,cr=+$("wCr").value; if(age&&w&&cr){ let v=((140-age)*w)/(72*cr); if($("wSex").value==="F") v*=0.85; $("wCrcl").value=Math.round(v);} }
+["wAge","wWt","wCr","wSex"].forEach(id=>$(id).addEventListener("input",wizCrcl));
+function savePatient(){
+  const set=(id,v)=>{$(id).value=v;};
+  set("pName",$("wName").value); set("pId",$("wId").value); set("pAge",$("wAge").value); set("pSex",$("wSex").value);
+  set("pDate",$("wDate").value); set("pInd",$("wInd").value); set("pEF",$("wEF").value);
+  set("s2age",$("wAge").value); set("s2sex",$("wSex").value); set("s2ef",$("wEF").value); set("s2crcl",$("wCrcl").value);
+  set("cgW",$("wWt").value); set("cgCr",$("wCr").value); $("s2copd").checked=$("wCopd").checked; $("s2pvd").checked=$("wPvd").checked;
+  readPatient(); readSS2(); renderAll();
+}
+$("btnPtNext").onclick=()=>{ savePatient(); if(wizard) openAnat(true); else { toast("Patient details saved"); showPane("pLists"); } };
+function openAnat(wiz){ $("wizStep2").style.display=wiz?"block":"none"; $("btnAnatDone").textContent=wiz?"Finish — start drawing":"Done"; showPane("pAnat"); }
+$("btnAnatDone").onclick=()=>{ renderAll(); showPane("pLists"); if(wizard){ wizard=false; setTool("lesion"); toast("Choose a tool and tap the vessel"); } };
+$("btnEditPt").onclick=()=>openPatient(false);
+$("btnAnat").onclick=()=>openAnat(false);
+
+/* ---------------- Init ---------------- */
+(function init(){
+  fillFirstSelect();
+  const cur=lsGet(LS_CUR,null);
+  if(cur && cur.lesions) loadState(cur); else { fillPatient(); fillSS2(); renderAll(); }
+  if(!(S.pt&&S.pt.name) && !S.lesions.length) openPatient(true);
+})();
+</script>
+</body>
+</html>
